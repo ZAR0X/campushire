@@ -1,0 +1,373 @@
+// Mock API. Every page calls only these functions.
+// Later, replace each body with a fetch() to the Java backend; the pages stay the same.
+// Data lives in localStorage so it survives page reloads; resetData() restores the seed.
+
+import { seedStudents, seedAdmins, seedDrives, seedApplications } from '../mock/data';
+
+const DB_KEY = 'pp-db-v1';
+const SESSION_KEY = 'pp-session';
+const DELAY_MS = 700;            // fake network delay, so waits behave like the real backend
+const REVIEW_AFTER_MS = 4000;    // Applied -> Under review after this long
+export const DREAM_FACTOR = 1.5; // a placed student needs a package >= 1.5x their offer
+
+export class ApiError extends Error {
+  constructor(status, code, message, reasons = []) {
+    super(message);
+    this.status = status;   // HTTP status the real backend will send
+    this.code = code;
+    this.reasons = reasons;
+  }
+}
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const wait = (ms = DELAY_MS) => new Promise((r) => setTimeout(r, ms));
+
+function seed() {
+  return {
+    students: clone(seedStudents),
+    admins: clone(seedAdmins),
+    drives: clone(seedDrives),
+    applications: clone(seedApplications),
+    nextId: { student: 50, application: 50 },
+  };
+}
+
+function load() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (!raw) {
+    const db = seed();
+    save(db);
+    return db;
+  }
+  return JSON.parse(raw);
+}
+
+function save(db) {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+function publicStudent(s) {
+  const { password, ...rest } = s;
+  return rest;
+}
+
+// ---------- Session ----------
+
+export function getSession() {
+  const raw = localStorage.getItem(SESSION_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+function requireSession(role) {
+  const session = getSession();
+  if (!session) throw new ApiError(401, 'UNAUTHORIZED', 'Please log in first.');
+  if (role && session.role !== role) throw new ApiError(403, 'FORBIDDEN', 'You do not have access to this page.');
+  return session;
+}
+
+export async function login(email, password) {
+  await wait();
+  const db = load();
+  const e = (email || '').trim().toLowerCase();
+  if (!e || !password) throw new ApiError(400, 'VALIDATION', 'Email and password are required.');
+  const admin = db.admins.find((a) => a.email === e && a.password === password);
+  if (admin) {
+    const session = { userId: admin.id, role: 'admin', name: admin.name };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return session;
+  }
+  const student = db.students.find((s) => s.email === e && s.password === password);
+  if (!student) throw new ApiError(401, 'BAD_CREDENTIALS', 'Invalid email or password.');
+  const session = { userId: student.id, role: 'student', name: student.name };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+export function logout() {
+  localStorage.removeItem(SESSION_KEY);
+}
+
+// ---------- Register ----------
+
+export const ROLL_PATTERN = /^\d{2}[A-Z]{2,5}\d{3}$/; // e.g. 22CSE045
+
+export async function register(form) {
+  await wait();
+  const db = load();
+  const errors = {};
+  const email = (form.email || '').trim().toLowerCase();
+  if (!form.name || form.name.trim().length < 3) errors.name = 'Name must have at least 3 letters.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email.';
+  else if (db.students.some((s) => s.email === email)) errors.email = 'This email is already registered.';
+  if (!form.password || form.password.length < 8) errors.password = 'Password must have at least 8 characters.';
+  if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
+  if (!ROLL_PATTERN.test(form.roll || '')) errors.roll = 'Roll number format: 22CSE045.';
+  else if (db.students.some((s) => s.roll === form.roll)) errors.roll = 'This roll number is already registered.';
+  if (!form.branch) errors.branch = 'Choose your branch.';
+  const cgpa = Number(form.cgpa);
+  if (form.cgpa === '' || Number.isNaN(cgpa) || cgpa < 0 || cgpa > 10) errors.cgpa = 'CGPA must be between 0 and 10.';
+  const backlogs = Number(form.backlogs);
+  if (form.backlogs === '' || !Number.isInteger(backlogs) || backlogs < 0) errors.backlogs = 'Backlogs must be 0 or more.';
+  if (!form.gender) errors.gender = 'Choose an option.';
+  if (!form.terms) errors.terms = 'You must accept the placement rules.';
+  if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION', 'Please fix the highlighted fields.', errors);
+
+  const student = {
+    id: db.nextId.student++,
+    name: form.name.trim(), email, password: form.password, roll: form.roll,
+    branch: form.branch, cgpa, backlogs, gender: form.gender, roles: form.roles || [],
+    resume: form.resumeName || null, currentOfferLpa: null, preferences: [],
+  };
+  db.students.push(student);
+  save(db);
+  return publicStudent(student);
+}
+
+// ---------- Eligibility rule engine ----------
+// Each rule returns null when it passes, or the reason it fails.
+
+const rules = [
+  { name: 'CGPA cutoff', check: (s, d) => (s.cgpa >= d.minCgpa ? null : `CGPA ${s.cgpa} is below the cutoff of ${d.minCgpa}.`) },
+  { name: 'No active backlogs', check: (s) => (s.backlogs === 0 ? null : `You have ${s.backlogs} active backlog(s); 0 are allowed.`) },
+  { name: 'Eligible branch', check: (s, d) => (d.branches.includes(s.branch) ? null : `${s.branch} is not an eligible branch for this drive.`) },
+  { name: 'Dream offer rule', check: (s, d) => {
+    if (s.currentOfferLpa == null) return null;
+    const needed = +(s.currentOfferLpa * DREAM_FACTOR).toFixed(2);
+    return d.packageLpa >= needed ? null
+      : `You hold an offer of ${s.currentOfferLpa} LPA, so a new package must be at least ${needed} LPA.`;
+  } },
+  { name: 'Before deadline', check: (s, d) => (isClosed(d) ? 'The application deadline has passed.' : null) },
+];
+
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function isClosed(drive) {
+  return new Date(drive.deadline + 'T23:59:59') < new Date();
+}
+
+function eligibilityChecks(student, drive) {
+  return rules.map((r) => {
+    const reason = r.check(student, drive);
+    return { rule: r.name, passed: !reason, reason };
+  });
+}
+
+function eligibilityReasons(student, drive) {
+  return eligibilityChecks(student, drive).filter((c) => !c.passed).map((c) => c.reason);
+}
+
+// ---------- Drives ----------
+
+export async function getDrives(filters = {}) {
+  await wait();
+  const session = requireSession();
+  const db = load();
+  const student = session.role === 'student' ? db.students.find((s) => s.id === session.userId) : null;
+  let list = db.drives.map((d) => ({
+    ...d,
+    closed: isClosed(d),
+    eligible: student ? eligibilityReasons(student, d).length === 0 : null,
+  }));
+
+  const q = (filters.search || '').trim().toLowerCase();
+  if (q) list = list.filter((d) => d.company.toLowerCase().includes(q) || d.role.toLowerCase().includes(q));
+  if (filters.branch) list = list.filter((d) => d.branches.includes(filters.branch));
+  if (filters.type && filters.type !== 'All') list = list.filter((d) => d.type === filters.type);
+  if (filters.locations && filters.locations.length) list = list.filter((d) => filters.locations.includes(d.location));
+  if (filters.eligibleOnly && student) list = list.filter((d) => d.eligible);
+
+  const sorters = {
+    company: (a, b) => a.company.localeCompare(b.company),
+    package: (a, b) => a.packageLpa - b.packageLpa,
+    cgpa: (a, b) => a.minCgpa - b.minCgpa,
+    deadline: (a, b) => a.deadline.localeCompare(b.deadline),
+  };
+  if (filters.sortBy && sorters[filters.sortBy]) {
+    list.sort(sorters[filters.sortBy]);
+    if (filters.sortDir === 'desc') list.reverse();
+  }
+  return list;
+}
+
+export async function getDrive(id) {
+  await wait();
+  const session = requireSession();
+  const db = load();
+  const drive = db.drives.find((d) => d.id === Number(id));
+  if (!drive) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  const result = { ...drive, closed: isClosed(drive), reasons: [], checks: [], application: null };
+  if (session.role === 'student') {
+    const student = db.students.find((s) => s.id === session.userId);
+    result.checks = eligibilityChecks(student, drive);
+    result.reasons = result.checks.filter((c) => !c.passed).map((c) => c.reason);
+    result.application = db.applications.find(
+      (a) => a.studentId === student.id && a.driveId === drive.id && a.status !== 'Withdrawn') || null;
+  }
+  return result;
+}
+
+// Company profile is public: it opens in a new tab.
+export async function getCompany(driveId) {
+  await wait(300);
+  const drive = load().drives.find((d) => d.id === Number(driveId));
+  if (!drive) throw new ApiError(404, 'NOT_FOUND', 'Company not found.');
+  return drive;
+}
+
+// ---------- Applications ----------
+
+export async function apply(driveId, { slot, resume, jdRead }) {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  const student = db.students.find((s) => s.id === session.userId);
+  const drive = db.drives.find((d) => d.id === Number(driveId));
+  if (!drive) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  if (db.applications.some((a) => a.studentId === student.id && a.driveId === drive.id && a.status !== 'Withdrawn')) {
+    throw new ApiError(409, 'DUPLICATE', 'You have already applied to this drive.');
+  }
+  const reasons = eligibilityReasons(student, drive);
+  if (reasons.length) throw new ApiError(403, 'NOT_ELIGIBLE', 'You are not eligible for this drive.', reasons);
+  if (!jdRead) throw new ApiError(400, 'VALIDATION', 'Confirm that you have read the job description.');
+  if (!slot) throw new ApiError(400, 'VALIDATION', 'Choose an interview date.');
+  if (slot < todayIso()) {
+    throw new ApiError(400, 'VALIDATION', 'Choose an interview date from today onwards.');
+  }
+  const clash = db.applications.find((a) => a.studentId === student.id && a.slot === slot
+    && !['Withdrawn', 'Rejected'].includes(a.status));
+  if (clash) {
+    const other = db.drives.find((d) => d.id === clash.driveId);
+    throw new ApiError(409, 'SLOT_CLASH', `You already have an interview with ${other.company} on ${slot}.`);
+  }
+  const application = {
+    id: db.nextId.application++, studentId: student.id, driveId: drive.id,
+    status: 'Applied', appliedAt: Date.now(), slot, resume: resume || null,
+  };
+  db.applications.push(application);
+  save(db);
+  return application;
+}
+
+// Moves Applied -> Under review once enough time has passed (stands in for a backend job).
+function advanceStatuses(db) {
+  let changed = false;
+  for (const a of db.applications) {
+    if (a.status === 'Applied' && Date.now() - a.appliedAt >= REVIEW_AFTER_MS) {
+      a.status = 'Under review';
+      changed = true;
+    }
+  }
+  if (changed) save(db);
+}
+
+function withDrive(db, a) {
+  const d = db.drives.find((x) => x.id === a.driveId);
+  return { ...a, company: d.company, role: d.role, packageLpa: d.packageLpa, ctc: d.ctc };
+}
+
+export async function getMyApplications({ quiet = false } = {}) {
+  if (!quiet) await wait();
+  const session = requireSession('student');
+  const db = load();
+  advanceStatuses(db);
+  return db.applications.filter((a) => a.studentId === session.userId).map((a) => withDrive(db, a))
+    .sort((a, b) => b.appliedAt - a.appliedAt);
+}
+
+export async function withdraw(applicationId, reason) {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  const a = db.applications.find((x) => x.id === Number(applicationId) && x.studentId === session.userId);
+  if (!a) throw new ApiError(404, 'NOT_FOUND', 'Application not found.');
+  if (['Selected', 'Withdrawn'].includes(a.status)) throw new ApiError(409, 'NOT_ALLOWED', `A ${a.status.toLowerCase()} application cannot be withdrawn.`);
+  a.status = 'Withdrawn';
+  a.withdrawReason = reason || '';
+  save(db);
+  return withDrive(db, a);
+}
+
+export async function getProfile() {
+  await wait(300);
+  const session = requireSession('student');
+  const s = load().students.find((x) => x.id === session.userId);
+  return publicStudent(s);
+}
+
+export async function savePreferences(driveIds) {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  const s = db.students.find((x) => x.id === session.userId);
+  s.preferences = driveIds.map(Number);
+  save(db);
+  return s.preferences;
+}
+
+// ---------- Admin ----------
+
+export async function getAllApplications(filters = {}) {
+  await wait();
+  requireSession('admin');
+  const db = load();
+  advanceStatuses(db);
+  let list = db.applications.map((a) => {
+    const s = db.students.find((x) => x.id === a.studentId);
+    return { ...withDrive(db, a), studentName: s.name, roll: s.roll, branch: s.branch, cgpa: s.cgpa, backlogs: s.backlogs };
+  });
+  if (filters.driveId) list = list.filter((a) => a.driveId === Number(filters.driveId));
+  if (filters.status) list = list.filter((a) => a.status === filters.status);
+  return list.sort((a, b) => a.id - b.id);
+}
+
+export async function setStatus(applicationIds, status) {
+  await wait();
+  requireSession('admin');
+  if (!['Shortlisted', 'Rejected', 'Selected'].includes(status)) throw new ApiError(400, 'VALIDATION', 'Unknown status.');
+  const db = load();
+  // Like a transaction: check every row first, change nothing if one is invalid.
+  const apps = applicationIds.map((id) => db.applications.find((a) => a.id === Number(id)));
+  if (apps.some((a) => !a)) throw new ApiError(404, 'NOT_FOUND', 'Application not found.');
+  const bad = apps.find((a) => a.status === 'Withdrawn');
+  if (bad) throw new ApiError(409, 'NOT_ALLOWED', `Application #${bad.id} was withdrawn by the student.`);
+  for (const a of apps) {
+    a.status = status;
+    if (status === 'Selected') {
+      const s = db.students.find((x) => x.id === a.studentId);
+      const d = db.drives.find((x) => x.id === a.driveId);
+      s.currentOfferLpa = Math.max(s.currentOfferLpa || 0, d.packageLpa);
+    }
+  }
+  save(db);
+  return apps.length;
+}
+
+export async function updateStudentCgpa(studentId, cgpa) {
+  await wait(400);
+  requireSession('admin');
+  const value = Number(cgpa);
+  if (Number.isNaN(value) || value < 0 || value > 10) throw new ApiError(400, 'VALIDATION', 'CGPA must be between 0 and 10.');
+  const db = load();
+  const s = db.students.find((x) => x.id === Number(studentId));
+  if (!s) throw new ApiError(404, 'NOT_FOUND', 'Student not found.');
+  s.cgpa = value;
+  save(db);
+  return publicStudent(s);
+}
+
+export async function getAllDrivesForAdmin() {
+  await wait(300);
+  requireSession('admin');
+  return load().drives;
+}
+
+// ---------- Test support ----------
+
+export function resetData() {
+  localStorage.removeItem(DB_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  load();
+}

@@ -1,0 +1,46 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { getSession, logout } from '../api/api';
+
+export function Brand() {
+  return <span className="brand">Campus<span>Hire</span></span>;
+}
+
+export default function Layout() {
+  const session = getSession();
+  const navigate = useNavigate();
+
+  const onLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <>
+      <header className="nav panel" id="main-nav">
+        <NavLink to={session?.role === 'admin' ? '/admin' : '/drives'} id="nav-home" style={{ textDecoration: 'none' }}>
+          <Brand />
+        </NavLink>
+        <nav className="nav__links">
+          {session?.role === 'student' && (
+            <>
+              <NavLink to="/drives" id="nav-drives" className="nav__link">Drives</NavLink>
+              <NavLink to="/applications" id="nav-applications" className="nav__link">My applications</NavLink>
+            </>
+          )}
+          {session?.role === 'admin' && (
+            <NavLink to="/admin" id="nav-admin" className="nav__link">Shortlist</NavLink>
+          )}
+        </nav>
+        <div className="nav__user">
+          <span>Signed in as <strong id="nav-user-name">{session?.name}</strong></span>
+          <button type="button" id="logout-btn" className="btn-ghost btn-ghost--sm" onClick={onLogout}>Log out</button>
+        </div>
+      </header>
+      <Outlet />
+      <footer className="footer" id="page-footer">
+        <span>CampusHire placement portal</span>
+        <a href="#top" id="back-to-top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Back to top ↑</a>
+      </footer>
+    </>
+  );
+}
