@@ -1,0 +1,8 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="CampusHire UI Suite">
+  <test name="All UI tests">
+    <packages>
+      <package name="com.campushire.uitests.tests.*"/>
+    </packages>
+  </test>
+</suite>

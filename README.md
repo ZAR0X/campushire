@@ -1,6 +1,6 @@
-# CampusHire placement portal (frontend)
+# CampusHire placement portal
 
-React frontend with a mock API. Selenium tests run against it now; the Java backend replaces the mock later.
+React frontend (working, with a mock API), Java Spring Boot backend (skeleton, in progress) and Selenium + TestNG UI tests (skeleton). The backend replaces the mock API once its endpoints are ready.
 
 ## What makes it different: Drive Day Live
 Most placement portals stop at "shortlisted". The interview day itself still runs on paper lists, shouting names in corridors and WhatsApp forwards. CampusHire runs that day.
@@ -15,13 +15,65 @@ All three screens update together. Open the control room in one tab and a studen
 
 **Demo**: after a reset, the Cognizant drive (`/admin/live/13`) is already running with 24 candidates. Aarav is in the Technical interview queue and Rohan is in HR. To see both sides at once, log in as the officer with "Remember me" ticked in one tab, and as Aarav without it in another tab.
 
-## Run
+## Run the frontend
 ```bash
 cd campushire/frontend
 npm install
 npm run dev
 ```
 Open http://localhost:5173
+
+## Backend and UI tests: setup for teammates
+
+### Versions (keep these the same on every machine)
+| Tool | Version |
+|---|---|
+| Java (JDK) | 25 |
+| Maven | 3.10.x |
+| Spring Boot | 4.2.0 |
+| MySQL | 8 or newer |
+| JWT library (jjwt) | 0.13.0 |
+| Selenium | 4.55.0 |
+| TestNG | 7.12.0 |
+| IDE | Spring Tools for Eclipse (https://spring.io/tools) |
+
+Use the Spring Tools for Eclipse download, not plain Eclipse with the Spring Tools plugin added from the Marketplace: on Eclipse 4.41 that plugin breaks Eclipse's startup.
+
+### One-time setup
+1. In Eclipse, open (or create) a workspace folder **outside** the repo, for example `~/campushire-workspace`. The repo goes inside it: `~/campushire-workspace/campushire`.
+2. Settings → Maven → Installations: add your own Maven and tick it.
+3. Settings → Java → Installed JREs: add JDK 25 and tick it. Settings → Java → Compiler: compliance level 25.
+4. Help → Eclipse Marketplace: install **TestNG for Eclipse**.
+5. File → Import → Maven → Existing Maven Projects → choose the `campushire` folder. Eclipse finds `backend` and `ui-tests`. (`.project`, `.classpath` and `.settings/` are not in git, so always import this way.)
+
+### Database
+Create the database and its user once (pick your own password):
+```sql
+CREATE DATABASE campushire;
+CREATE USER 'campushire'@'localhost' IDENTIFIED BY 'your-password-here';
+GRANT ALL PRIVILEGES ON campushire.* TO 'campushire'@'localhost';
+```
+The password is never stored in git. `application.properties` reads it from the `DB_PASSWORD` environment variable.
+
+### Run the backend
+Run → Run Configurations → Spring Boot App → new configuration:
+- Project: `backend`, Main type: `com.campushire.CampusHireApplication`
+- Environment tab: add `DB_PASSWORD` = your MySQL password
+
+It is running when the console shows `Tomcat started on port 8080`.
+
+Backend tests (`backend/src/test/java`) use an in-memory H2 database (`backend/src/test/resources/application.properties`), so they need no MySQL.
+
+### Run the UI tests
+Start the frontend first, then right-click `ui-tests/testng.xml` → Run As → TestNG Suite. Selenium downloads the browser driver itself.
+
+### Package names
+| Project | Base package |
+|---|---|
+| backend | `com.campushire` |
+| ui-tests | `com.campushire.uitests` |
+
+Empty folders contain a `.gitkeep` file so git keeps them. Delete it once a folder has real files.
 
 ## Test logins (demo data only)
 | Who | Email | Password | Why this user |
@@ -101,15 +153,40 @@ Data is stored in the browser's localStorage, so one test's apply or withdraw ch
 
 ## Project structure
 ```
-src/
-  api/api.js        mock API: the only file that changes when the backend is ready
-  mock/data.js      seed data
-  mock/liveSeed.js  the running Cognizant drive day (20 extra students)
-  hooks/useLive.js  keeps live screens current (storage event + polling)
-  pages/            one file per page
-  components/       nav, toast
-LOCATORS.md         every element id for Selenium
+frontend/             React app (Vite)
+  src/
+    api/api.js        mock API: the only file that changes when the backend is ready
+    mock/data.js      seed data
+    mock/liveSeed.js  the running Cognizant drive day (20 extra students)
+    hooks/useLive.js  keeps live screens current (storage event + polling)
+    pages/            one file per page
+    components/       nav, toast
+backend/              Java Spring Boot 4.2, Maven (skeleton)
+  src/main/java/com/campushire/
+    CampusHireApplication.java   starts the app
+    config/           security, CORS, seed data
+    security/         JWT creation and checking
+    entity/           database tables (entity/live/ for Drive Day Live)
+    repository/       database queries
+    dto/request/      JSON the frontend sends
+    dto/response/     JSON the backend returns
+    service/          business rules (service/live/ for Drive Day Live and SSE)
+    controller/       REST endpoints (controller/admin/ for officer endpoints)
+    exception/        error handling
+  src/main/resources/application.properties   MySQL settings
+  src/test/java/      JUnit + MockMvc tests (controller/, service/)
+  src/test/resources/application.properties   H2 settings for tests
+ui-tests/             Selenium + TestNG, Maven (skeleton)
+  testng.xml          which tests to run
+  src/test/java/com/campushire/uitests/
+    base/             browser setup and teardown
+    pages/            page objects (pages/admin/ for officer pages)
+    tests/            auth/, student/, admin/, live/
+    utils/            config, waits, test data
+  src/test/resources/config.properties          base URL, browser, timeouts
+docs/API.md           list of backend endpoints (the contract between api.js and the backend)
+LOCATORS.md           every element id for Selenium
 ```
 
 ## Connecting the Java backend later
-Replace the body of each function in `src/api/api.js` with a `fetch()` call to the matching endpoint. Keep the function names and return shapes the same, so pages and tests do not change.
+Replace the body of each function in `frontend/src/api/api.js` with a `fetch()` call to the matching endpoint listed in `docs/API.md`. Keep the function names and return shapes the same, so pages and tests do not change.
