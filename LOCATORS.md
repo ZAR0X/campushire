@@ -21,8 +21,8 @@ Topics: WebDriver basics, locators, `sendKeys`, `click`, `clear`, checkbox, radi
 | Email | `By.id("login-email")` or `By.name("email")` | |
 | Password | `By.id("login-password")` or `By.name("password")` | type changes to `text` when "Show password" is ticked |
 | Show password | `By.id("show-password")` | checkbox |
-| Remember me | `By.id("remember-me")` | checkbox |
-| Log in button | `By.id("login-btn")` | pressing Enter in a field also submits |
+| Remember me | `By.id("remember-me")` | checkbox: ticked keeps you logged in after the browser closes |
+| Log in button | `By.id("login-btn")` | pressing Enter in a field also submits. Students land on `/home`, the officer on `/admin` |
 | Error message | `By.id("login-error")` | appears after about 1 second |
 | Success notice | `By.id("login-notice")` | after reset or registration |
 | Create account link | `By.linkText("Create an account")` or `By.id("register-link")` | |
@@ -33,6 +33,7 @@ Topics: WebDriver basics, locators, `sendKeys`, `click`, `clear`, checkbox, radi
 |---|---|---|
 | Full name | `By.id("reg-name")` | |
 | Email | `By.id("reg-email")` | |
+| Mobile number | `By.id("reg-phone")` | 10 digits starting with 6–9; letters are removed as you type |
 | Password / confirm | `By.id("reg-password")`, `By.id("reg-confirm-password")` | |
 | Roll number | `By.id("reg-roll")` | format `22CSE045` |
 | Branch | `By.id("reg-branch")` | **single `<select>`**: use `Select` |
@@ -46,8 +47,18 @@ Topics: WebDriver basics, locators, `sendKeys`, `click`, `clear`, checkbox, radi
 | Accept rules | `By.id("reg-terms")` | checkbox |
 | Create account | `By.id("register-btn")` | success shows a **simple alert**, then goes to login |
 | Clear form | `By.id("reg-clear-btn")` | |
-| Field errors | `By.id("<field>-error")` e.g. `name-error`, `email-error`, `roll-error`, `cgpa-error`, `terms-error` | |
+| Field errors | `By.id("<field>-error")` e.g. `name-error`, `email-error`, `phone-error`, `roll-error`, `cgpa-error`, `terms-error` | |
 | Form error | `By.id("register-error")` | |
+
+### `/home` — Student home
+| Element | Locator | Notes |
+|---|---|---|
+| Heading | `By.id("home-heading")` | "Hi, Aarav" |
+| Offer banner | `By.id("offer-banner")`, link `offer-banner-link` | only when an offer is waiting |
+| Stats | `By.id("home-active")`, `home-shortlisted`, `home-offers`, `home-eligible` | |
+| Next interview | `By.id("next-interview-date")`, `next-interview-company`, `next-interview-link` | or `no-interview` |
+| Closing soon | `By.id("closing-<driveId>")`, link `closing-link-<driveId>` | eligible drives not applied to yet |
+| Buttons | `By.id("home-browse-btn")`, `home-applications-btn` | |
 
 ---
 
@@ -73,6 +84,7 @@ Topics: XPath and CSS, single and multi-select dropdown, radio, checkbox, web ta
 | A row | `By.id("drive-row-<id>")` or `//tr[@data-company='HCLTech']` | |
 | Column header sort | `By.id("sort-company")`, `sort-package`, `sort-cgpa`, `sort-deadline` | click twice for descending |
 | Package (hover) | `By.id("pkg-<id>")` | hover shows `By.id("pkg-tooltip-<id>")` |
+| Status cell | `By.id("drive-status-<id>")` | your own status if you applied (Applied, Shortlisted, Offer received…), else Eligible / Not eligible / Closed |
 | View button | `By.id("view-drive-<id>")` | |
 | Count text | `By.id("drives-count")` | "Showing 1–5 of 12 drives" |
 | Paging | `By.id("prev-page-btn")`, `By.id("next-page-btn")`, `By.id("page-indicator")` | |
@@ -108,11 +120,11 @@ Topics: iframe, new window, JavaScriptExecutor, explicit wait, simple alert, dat
 | Reasons (not eligible) | `By.id("eligibility-reasons")` | |
 | Eligibility details | `By.id("eligibility-details")` | a collapsed `<details>`: text is hidden until opened. Open with `eligibility-details-toggle`, or read it with JavaScriptExecutor |
 | Each rule | `//li[@data-rule='CGPA cutoff']` | `data-passed` is `true` or `false` |
-| Interview date | `By.id("interview-date")` | date input |
+| Interview date | `By.id("interview-date")` | **single `<select>`** of dates set by the officer; option values are `YYYY-MM-DD` |
 | Resume choice | `By.id("resume-choice")` | values `profile`, `upload` |
 | Resume file | `By.id("apply-resume")` | only shown when `upload` is chosen |
 | Apply | `By.id("apply-btn")` | **disabled until the JD box is ticked**: use `elementToBeClickable` |
-| Apply error | `By.id("apply-error")` | e.g. slot clash |
+| Apply error | `By.id("apply-error")` | slot clash, or re-applying after withdrawing |
 | After applying | **simple alert** "Application submitted to …", then `By.id("application-status")` | |
 
 ### `/company/<id>` (new tab)
@@ -128,15 +140,16 @@ Page title is `"<Company> | Company profile"`.
 
 ## Page 4 — My applications (Member B)
 
-Topics: confirm and prompt alerts, fluent wait, drag and drop, keyboard keys, `dependsOnMethods`.
+Topics: confirm and prompt alerts, fluent wait, drag and drop, keyboard keys, `dependsOnMethods` (accept offer depends on the officer's select test).
 
 ### `/applications`
 | Element | Locator | Notes |
 |---|---|---|
 | Table | `By.id("applications-table")` | |
 | A row | `By.id("app-row-<id>")` or `//tr[@data-company='HCLTech']` | new applications get id 50, 51… |
-| Status | `By.id("app-status-<id>")` | **Applied → Under review after about 4 seconds**: use a fluent wait |
+| Status | `By.id("app-status-<id>")` | **Applied → Under review after about 4 seconds**: use a fluent wait. Shows "Offer received" for an offer |
 | Withdraw | `By.id("withdraw-btn-<id>")` | opens a **confirm**, then a **prompt** for the reason |
+| Accept / decline offer | `By.id("accept-offer-btn-<id>")`, `decline-offer-btn-<id>` | shown when status is "Offer received". Accept: **confirm**, then a **simple alert** listing applications that were withdrawn automatically. Decline: **confirm** |
 | Toast | `By.cssSelector("[id^='toast-']")` | **id changes every time**: use a partial match |
 | Ranking list | `By.id("preference-list")` | |
 | A ranked item | `By.id("pref-<driveId>")` or `//li[@data-company='Infosys']` | drag with `Actions`; or focus it and press `Keys.ARROW_UP` / `ARROW_DOWN` |
@@ -190,6 +203,7 @@ The officer posts drives and sets their criteria, reviews applications, and corr
 | Package, base, bonus | `By.id("drive-package")`, `drive-ctc-base`, `drive-ctc-bonus` | |
 | Minimum CGPA | `By.id("drive-min-cgpa")` | 0–10 |
 | Eligible branches | `By.id("drive-branches")` | **multi `<select>`** |
+| Interview dates | `By.id("drive-slot-input")` then `drive-slot-add`; list `drive-slot-list`, each `drive-slot-<YYYY-MM-DD>`, remove `drive-slot-remove-<YYYY-MM-DD>` | at least one is required |
 | About, responsibilities, skills | `By.id("drive-about")`, `drive-responsibilities`, `drive-skills` | `<textarea>`; one item per line |
 | Field errors | `By.id("drive-<field>-error")` e.g. `drive-company-error`, `drive-minCgpa-error`, `drive-branches-error` | |
 | Form error | `By.id("drive-form-error")` | also shows duplicate company + role |
@@ -213,7 +227,7 @@ The officer posts drives and sets their criteria, reviews applications, and corr
 | Stats | `By.id("stat-total")`, `stat-review`, `stat-shortlisted`, `stat-selected` | |
 | Tick all / one row | `By.id("select-all")`, `select-<appId>` | |
 | Ticked count | `By.id("selected-count")` | "2 of 9 ticked" |
-| Bulk buttons | `By.id("bulk-shortlist-btn")`, `bulk-reject-btn`, `bulk-select-btn` | "Mark selected" asks a **confirm** |
+| Bulk buttons | `By.id("bulk-shortlist-btn")`, `bulk-reject-btn`, `bulk-select-btn` | "Mark selected" makes an offer and asks a **confirm**. Rows that are Withdrawn, Offer accepted or Offer declined cannot be changed |
 | A row | `By.id("admin-row-<appId>")` or `//tr[@data-roll='22ECE014']` | **right-click** opens the row menu |
 | Row menu | `By.id("row-menu")`: `menu-shortlist`, `menu-reject`, `menu-select` | |
 | CGPA cell | `By.id("cgpa-<appId>")` | **double-click** to edit |
@@ -245,19 +259,23 @@ The officer posts drives and sets their criteria, reviews applications, and corr
 ---
 
 ## Student profile — `/profile` (Member D)
-| Element | Locator |
-|---|---|
-| Name, email | `By.id("profile-name")`, `profile-email` |
-| Facts | `By.id("profile-cgpa")`, `profile-backlogs`, `profile-branch`, `profile-offer` |
-| Details | `By.id("profile-gender")`, `profile-roles`, `profile-resume` |
-| Rules | `By.id("profile-rules")`; dream offer line `profile-dream-rule` |
+| Element | Locator | Notes |
+|---|---|---|
+| Name, email | `By.id("profile-name")`, `profile-email` | |
+| Facts | `By.id("profile-cgpa")`, `profile-backlogs`, `profile-gender`, `profile-offer` | read-only |
+| Mobile number | `By.id("profile-phone")` | error `profile-phone-error` |
+| Preferred roles | `By.id("profile-roles")` | **multi `<select>`**; error `profile-roles-error` if none |
+| Replace resume | `By.id("profile-resume")` | file upload; non-PDF gives `profile-resume-error` |
+| Save profile | `By.id("profile-save-btn")` | success `profile-saved` |
+| Change password | `By.id("pw-current")`, `pw-next`, `pw-confirm`, button `pw-save-btn` | errors `pw-current-error`, `pw-next-error`, `pw-confirm-error`; success `pw-changed` |
+| Rules | `By.id("profile-rules")`; dream offer line `profile-dream-rule` | |
 
 ---
 
 ## Shared (every page after login)
 | Element | Locator |
 |---|---|
-| Student nav | `By.id("nav-drives")`, `nav-applications`, `nav-profile` |
+| Student nav | `By.id("nav-home-link")`, `nav-drives`, `nav-applications`, `nav-profile` |
 | Officer nav | `By.id("nav-admin")` (Dashboard), `nav-admin-drives`, `nav-admin-applications`, `nav-admin-students` |
 | Logged-in name | `By.id("nav-user-name")` |
 | Log out | `By.id("logout-btn")` |

@@ -36,6 +36,7 @@ export default function AdminDriveDetail() {
         <div className="fact"><dt>Branches</dt><dd id="admin-fact-branches" style={{ fontSize: '1.125rem' }}>{drive.branches.join(', ')}</dd></div>
         <div className="fact"><dt>Deadline</dt><dd id="admin-fact-deadline">{drive.deadline}</dd></div>
       </dl>
+      <p className="muted small" id="admin-fact-slots" style={{ marginTop: '0.75rem' }}>Interview dates: {(drive.slots || []).join(', ') || 'none'}</p>
 
       <dl className="stats">
         <div className="panel stat"><dt>Eligible students</dt><dd id="drive-stat-eligible">{drive.eligibleCount}</dd></div>
@@ -51,7 +52,7 @@ export default function AdminDriveDetail() {
             <label className="label" htmlFor="drive-applicant-status">Status</label>
             <select id="drive-applicant-status" className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All statuses</option>
-              {['Applied', 'Under review', 'Shortlisted', 'Rejected', 'Selected', 'Withdrawn'].map((s) => <option key={s} value={s}>{s}</option>)}
+              {['Applied', 'Under review', 'Shortlisted', 'Rejected', 'Selected', 'Offer accepted', 'Offer declined', 'Withdrawn'].map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
         </div>

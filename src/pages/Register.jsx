@@ -5,7 +5,7 @@ import { BRANCHES, ROLES } from '../mock/data';
 import { Brand } from '../components/Layout';
 
 const empty = {
-  name: '', email: '', password: '', confirmPassword: '', roll: '', branch: '', gender: '',
+  name: '', email: '', phone: '', password: '', confirmPassword: '', roll: '', branch: '', gender: '',
   cgpa: '', backlogs: '0', dob: '', roles: [], resumeName: '', terms: false,
 };
 
@@ -55,6 +55,12 @@ export default function Register() {
             <label className="label" htmlFor="reg-email">College email</label>
             <input id="reg-email" name="email" type="email" className={cls('input', 'email')} value={form.email} onChange={set('email')} />
             {err('email')}
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="reg-phone">Mobile number</label>
+            <input id="reg-phone" name="phone" type="tel" maxLength={10} className={cls('input', 'phone')} placeholder="9876543210" value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} />
+            {err('phone')}
           </div>
           <div className="field">
             <label className="label" htmlFor="reg-password">Password</label>

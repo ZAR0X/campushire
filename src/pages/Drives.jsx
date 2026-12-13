@@ -164,9 +164,12 @@ export default function Drives() {
                     <td>{d.minCgpa.toFixed(1)}</td>
                     <td>{d.deadline}</td>
                     <td>
-                      {d.closed ? <span className="badge badge--bad">Closed</span>
-                        : d.eligible ? <span className="badge badge--ok">Eligible</span>
-                        : <span className="badge">Not eligible</span>}
+                      <span id={`drive-status-${d.id}`}>
+                        {d.myStatus ? <span className={`badge badge--${d.myStatus.replace(' ', '-')}`}>{d.myStatus === 'Selected' ? 'Offer received' : d.myStatus}</span>
+                          : d.closed ? <span className="badge badge--bad">Closed</span>
+                          : d.eligible ? <span className="badge badge--ok">Eligible</span>
+                          : <span className="badge">Not eligible</span>}
+                      </span>
                     </td>
                     <td><Link to={`/drives/${d.id}`} id={`view-drive-${d.id}`} className="btn-ghost btn-ghost--sm">View</Link></td>
                   </tr>

@@ -8,6 +8,7 @@ import DriveDetail from './pages/DriveDetail';
 import Company from './pages/Company';
 import Applications from './pages/Applications';
 import Profile from './pages/Profile';
+import Home from './pages/Home';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminDrives from './pages/admin/AdminDrives';
 import DriveForm from './pages/admin/DriveForm';
@@ -21,7 +22,7 @@ function Protected({ role, children }) {
   const session = getSession();
   const location = useLocation();
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (role && session.role !== role) return <Navigate to={session.role === 'admin' ? '/admin' : '/drives'} replace />;
+  if (role && session.role !== role) return <Navigate to={session.role === 'admin' ? '/admin' : '/home'} replace />;
   return children;
 }
 
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/drives" element={<Protected role="student"><Drives /></Protected>} />
           <Route path="/drives/:id" element={<Protected role="student"><DriveDetail /></Protected>} />
           <Route path="/applications" element={<Protected role="student"><Applications /></Protected>} />
+          <Route path="/home" element={<Protected role="student"><Home /></Protected>} />
           <Route path="/profile" element={<Protected role="student"><Profile /></Protected>} />
           <Route path="/admin" element={<Protected role="admin"><AdminDashboard /></Protected>} />
           <Route path="/admin/drives" element={<Protected role="admin"><AdminDrives /></Protected>} />

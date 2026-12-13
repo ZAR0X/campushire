@@ -4,7 +4,7 @@
 
 import { seedStudents, seedAdmins, seedDrives, seedApplications } from '../mock/data';
 
-const DB_KEY = 'pp-db-v2';
+const DB_KEY = 'pp-db-v3';
 const SESSION_KEY = 'pp-session';
 const DELAY_MS = 700;            // fake network delay, so waits behave like the real backend
 const REVIEW_AFTER_MS = 4000;    // Applied -> Under review after this long
@@ -53,9 +53,17 @@ function publicStudent(s) {
 
 // ---------- Session ----------
 
+// "Remember me" keeps the session in localStorage (survives closing the browser);
+// otherwise it is kept in sessionStorage (ends when the tab is closed).
 export function getSession() {
-  const raw = localStorage.getItem(SESSION_KEY);
+  const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
   return raw ? JSON.parse(raw) : null;
+}
+
+function startSession(session, remember) {
+  logout();
+  (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
 }
 
 function requireSession(role) {
@@ -65,31 +73,29 @@ function requireSession(role) {
   return session;
 }
 
-export async function login(email, password) {
+export async function login(email, password, remember = false) {
   await wait();
   const db = load();
   const e = (email || '').trim().toLowerCase();
   if (!e || !password) throw new ApiError(400, 'VALIDATION', 'Email and password are required.');
   const admin = db.admins.find((a) => a.email === e && a.password === password);
   if (admin) {
-    const session = { userId: admin.id, role: 'admin', name: admin.name };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    return session;
+    return startSession({ userId: admin.id, role: 'admin', name: admin.name }, remember);
   }
   const student = db.students.find((s) => s.email === e && s.password === password);
   if (!student) throw new ApiError(401, 'BAD_CREDENTIALS', 'Invalid email or password.');
-  const session = { userId: student.id, role: 'student', name: student.name };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return session;
+  return startSession({ userId: student.id, role: 'student', name: student.name }, remember);
 }
 
 export function logout() {
   localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
 }
 
 // ---------- Register ----------
 
 export const ROLL_PATTERN = /^\d{2}[A-Z]{2,5}\d{3}$/; // e.g. 22CSE045
+export const PHONE_PATTERN = /^[6-9]\d{9}$/;          // Indian mobile number
 
 export async function register(form) {
   await wait();
@@ -99,6 +105,7 @@ export async function register(form) {
   if (!form.name || form.name.trim().length < 3) errors.name = 'Name must have at least 3 letters.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email.';
   else if (db.students.some((s) => s.email === email)) errors.email = 'This email is already registered.';
+  if (!PHONE_PATTERN.test(form.phone || '')) errors.phone = 'Enter a 10-digit mobile number starting with 6–9.';
   if (!form.password || form.password.length < 8) errors.password = 'Password must have at least 8 characters.';
   if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
   if (!ROLL_PATTERN.test(form.roll || '')) errors.roll = 'Roll number format: 22CSE045.';
@@ -114,7 +121,7 @@ export async function register(form) {
 
   const student = {
     id: db.nextId.student++,
-    name: form.name.trim(), email, password: form.password, roll: form.roll,
+    name: form.name.trim(), email, password: form.password, phone: form.phone, roll: form.roll,
     branch: form.branch, cgpa, backlogs, gender: form.gender, roles: form.roles || [],
     resume: form.resumeName || null, currentOfferLpa: null, preferences: [],
   };
@@ -166,11 +173,16 @@ export async function getDrives(filters = {}) {
   const session = requireSession();
   const db = load();
   const student = session.role === 'student' ? db.students.find((s) => s.id === session.userId) : null;
-  let list = db.drives.map((d) => ({
-    ...d,
-    closed: isClosed(d),
-    eligible: student ? eligibilityReasons(student, d).length === 0 : null,
-  }));
+  advanceStatuses(db);
+  let list = db.drives.map((d) => {
+    const mine = student ? db.applications.find((a) => a.studentId === student.id && a.driveId === d.id) : null;
+    return {
+      ...d,
+      closed: isClosed(d),
+      eligible: student ? eligibilityReasons(student, d).length === 0 : null,
+      myStatus: mine ? mine.status : null,
+    };
+  });
 
   const q = (filters.search || '').trim().toLowerCase();
   if (q) list = list.filter((d) => d.company.toLowerCase().includes(q) || d.role.toLowerCase().includes(q));
@@ -203,8 +215,7 @@ export async function getDrive(id) {
     const student = db.students.find((s) => s.id === session.userId);
     result.checks = eligibilityChecks(student, drive);
     result.reasons = result.checks.filter((c) => !c.passed).map((c) => c.reason);
-    result.application = db.applications.find(
-      (a) => a.studentId === student.id && a.driveId === drive.id && a.status !== 'Withdrawn') || null;
+    result.application = db.applications.find((a) => a.studentId === student.id && a.driveId === drive.id) || null;
   }
   return result;
 }
@@ -226,18 +237,18 @@ export async function apply(driveId, { slot, resume, jdRead }) {
   const student = db.students.find((s) => s.id === session.userId);
   const drive = db.drives.find((d) => d.id === Number(driveId));
   if (!drive) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
-  if (db.applications.some((a) => a.studentId === student.id && a.driveId === drive.id && a.status !== 'Withdrawn')) {
-    throw new ApiError(409, 'DUPLICATE', 'You have already applied to this drive.');
+  const existing = db.applications.find((a) => a.studentId === student.id && a.driveId === drive.id);
+  if (existing && existing.status === 'Withdrawn') {
+    throw new ApiError(409, 'WITHDRAWN', 'You withdrew from this drive, so you cannot apply again.');
   }
+  if (existing) throw new ApiError(409, 'DUPLICATE', 'You have already applied to this drive.');
   const reasons = eligibilityReasons(student, drive);
   if (reasons.length) throw new ApiError(403, 'NOT_ELIGIBLE', 'You are not eligible for this drive.', reasons);
   if (!jdRead) throw new ApiError(400, 'VALIDATION', 'Confirm that you have read the job description.');
   if (!slot) throw new ApiError(400, 'VALIDATION', 'Choose an interview date.');
-  if (slot < todayIso()) {
-    throw new ApiError(400, 'VALIDATION', 'Choose an interview date from today onwards.');
-  }
+  if (!(drive.slots || []).includes(slot)) throw new ApiError(400, 'VALIDATION', 'Choose one of the interview dates offered for this drive.');
   const clash = db.applications.find((a) => a.studentId === student.id && a.slot === slot
-    && !['Withdrawn', 'Rejected'].includes(a.status));
+    && !['Withdrawn', 'Rejected', 'Offer declined'].includes(a.status));
   if (clash) {
     const other = db.drives.find((d) => d.id === clash.driveId);
     throw new ApiError(409, 'SLOT_CLASH', `You already have an interview with ${other.company} on ${slot}.`);
@@ -277,13 +288,16 @@ export async function getMyApplications({ quiet = false } = {}) {
     .sort((a, b) => b.appliedAt - a.appliedAt);
 }
 
+const WITHDRAWABLE = ['Applied', 'Under review', 'Shortlisted'];
+const FINAL = ['Withdrawn', 'Offer accepted', 'Offer declined'];
+
 export async function withdraw(applicationId, reason) {
   await wait();
   const session = requireSession('student');
   const db = load();
   const a = db.applications.find((x) => x.id === Number(applicationId) && x.studentId === session.userId);
   if (!a) throw new ApiError(404, 'NOT_FOUND', 'Application not found.');
-  if (['Selected', 'Withdrawn'].includes(a.status)) throw new ApiError(409, 'NOT_ALLOWED', `A ${a.status.toLowerCase()} application cannot be withdrawn.`);
+  if (!WITHDRAWABLE.includes(a.status)) throw new ApiError(409, 'NOT_ALLOWED', `An application that is "${a.status}" cannot be withdrawn.`);
   a.status = 'Withdrawn';
   a.withdrawReason = reason || '';
   save(db);
@@ -305,6 +319,114 @@ export async function savePreferences(driveIds) {
   s.preferences = driveIds.map(Number);
   save(db);
   return s.preferences;
+}
+
+// ---------- Offers ----------
+// Accepting an offer works like a transaction: the offer is accepted, other pending offers
+// are declined, and applications that no longer meet the dream offer rule are withdrawn.
+export async function acceptOffer(applicationId) {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  const a = db.applications.find((x) => x.id === Number(applicationId) && x.studentId === session.userId);
+  if (!a) throw new ApiError(404, 'NOT_FOUND', 'Application not found.');
+  if (a.status !== 'Selected') throw new ApiError(409, 'NOT_ALLOWED', 'There is no offer to accept on this application.');
+  const s = db.students.find((x) => x.id === session.userId);
+  const d = db.drives.find((x) => x.id === a.driveId);
+  a.status = 'Offer accepted';
+  s.currentOfferLpa = Math.max(s.currentOfferLpa || 0, d.packageLpa);
+  const needed = +(s.currentOfferLpa * DREAM_FACTOR).toFixed(2);
+  const affected = [];
+  for (const other of db.applications.filter((x) => x.studentId === s.id && x.id !== a.id)) {
+    const od = db.drives.find((x) => x.id === other.driveId);
+    if (other.status === 'Selected') {
+      other.status = 'Offer declined';
+      affected.push(`${od.company} offer declined`);
+    } else if (WITHDRAWABLE.includes(other.status) && od.packageLpa < needed) {
+      other.status = 'Withdrawn';
+      other.withdrawReason = `Automatically withdrawn: package is below ${needed} LPA (1.5x your accepted offer).`;
+      affected.push(`${od.company} withdrawn`);
+    }
+  }
+  save(db);
+  return { company: d.company, packageLpa: d.packageLpa, affected };
+}
+
+export async function declineOffer(applicationId) {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  const a = db.applications.find((x) => x.id === Number(applicationId) && x.studentId === session.userId);
+  if (!a) throw new ApiError(404, 'NOT_FOUND', 'Application not found.');
+  if (a.status !== 'Selected') throw new ApiError(409, 'NOT_ALLOWED', 'There is no offer to decline on this application.');
+  a.status = 'Offer declined';
+  save(db);
+  return withDrive(db, a);
+}
+
+// ---------- Student profile ----------
+
+export async function updateProfile({ phone, roles, resume }) {
+  await wait();
+  const session = requireSession('student');
+  const errors = {};
+  if (!PHONE_PATTERN.test(phone || '')) errors.phone = 'Enter a 10-digit mobile number starting with 6–9.';
+  if (!roles || roles.length === 0) errors.roles = 'Choose at least one preferred role.';
+  if (resume && !/\.pdf$/i.test(resume)) errors.resume = 'Resume must be a PDF file.';
+  if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION', 'Please fix the highlighted fields.', errors);
+  const db = load();
+  const s = db.students.find((x) => x.id === session.userId);
+  s.phone = phone;
+  s.roles = roles;
+  if (resume) s.resume = resume;
+  save(db);
+  return publicStudent(s);
+}
+
+export async function changePassword({ current, next, confirm }) {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  const s = db.students.find((x) => x.id === session.userId);
+  const errors = {};
+  if (current !== s.password) errors.current = 'Current password is wrong.';
+  if (!next || next.length < 8) errors.next = 'New password must have at least 8 characters.';
+  else if (next === current) errors.next = 'New password must be different from the current one.';
+  if (next !== confirm) errors.confirm = 'Passwords do not match.';
+  if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION', 'Please fix the highlighted fields.', errors);
+  s.password = next;
+  save(db);
+  return true;
+}
+
+// ---------- Student home ----------
+
+export async function getStudentHome() {
+  await wait();
+  const session = requireSession('student');
+  const db = load();
+  advanceStatuses(db);
+  const s = db.students.find((x) => x.id === session.userId);
+  const apps = db.applications.filter((a) => a.studentId === s.id).map((a) => withDrive(db, a));
+  const today = todayIso();
+  const active = apps.filter((a) => ['Applied', 'Under review', 'Shortlisted', 'Selected'].includes(a.status));
+  const nextInterview = active.filter((a) => a.slot >= today).sort((a, b) => a.slot.localeCompare(b.slot))[0] || null;
+  const appliedDriveIds = new Set(apps.map((a) => a.driveId));
+  const closingSoon = db.drives
+    .filter((d) => !appliedDriveIds.has(d.id) && eligibilityReasons(s, d).length === 0)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 4);
+  return {
+    student: publicStudent(s),
+    counts: {
+      active: active.length,
+      shortlisted: apps.filter((a) => a.status === 'Shortlisted').length,
+      offers: apps.filter((a) => a.status === 'Selected').length,
+      eligibleDrives: db.drives.filter((d) => eligibilityReasons(s, d).length === 0).length,
+    },
+    pendingOffers: apps.filter((a) => a.status === 'Selected'),
+    nextInterview,
+    closingSoon,
+  };
 }
 
 // ---------- Admin ----------
@@ -331,16 +453,9 @@ export async function setStatus(applicationIds, status) {
   // Like a transaction: check every row first, change nothing if one is invalid.
   const apps = applicationIds.map((id) => db.applications.find((a) => a.id === Number(id)));
   if (apps.some((a) => !a)) throw new ApiError(404, 'NOT_FOUND', 'Application not found.');
-  const bad = apps.find((a) => a.status === 'Withdrawn');
-  if (bad) throw new ApiError(409, 'NOT_ALLOWED', `Application #${bad.id} was withdrawn by the student.`);
-  for (const a of apps) {
-    a.status = status;
-    if (status === 'Selected') {
-      const s = db.students.find((x) => x.id === a.studentId);
-      const d = db.drives.find((x) => x.id === a.driveId);
-      s.currentOfferLpa = Math.max(s.currentOfferLpa || 0, d.packageLpa);
-    }
-  }
+  const bad = apps.find((a) => FINAL.includes(a.status));
+  if (bad) throw new ApiError(409, 'NOT_ALLOWED', `Application #${bad.id} is "${bad.status}" and can no longer be changed.`);
+  for (const a of apps) a.status = status; // "Selected" makes an offer; the student accepts or declines it
   save(db);
   return apps.length;
 }
@@ -385,7 +500,7 @@ function driveStats(db, d) {
     closed: isClosed(d),
     applicants: apps.length,
     shortlisted: apps.filter((a) => a.status === 'Shortlisted').length,
-    selected: apps.filter((a) => a.status === 'Selected').length,
+    selected: apps.filter((a) => ['Selected', 'Offer accepted'].includes(a.status)).length,
     eligibleCount,
   };
 }
@@ -436,6 +551,9 @@ function validateDrive(form) {
   if (!form.jobRole) errors.jobRole = 'Choose a role category.';
   if (!form.deadline) errors.deadline = 'Choose a deadline.';
   else if (!form.id && form.deadline < todayIso()) errors.deadline = 'The deadline cannot be in the past.';
+  const slots = [...new Set((form.slots || []).filter(Boolean))].sort();
+  if (slots.length === 0) errors.slots = 'Add at least one interview date.';
+  else if (!form.id && slots.some((d) => d < todayIso())) errors.slots = 'Interview dates cannot be in the past.';
   if (!form.about || form.about.trim().length < 10) errors.about = 'Describe the company in at least 10 characters.';
   const lines = (t) => (t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   if (lines(form.responsibilities).length === 0) errors.responsibilities = 'Add at least one responsibility.';
@@ -451,7 +569,7 @@ function validateDrive(form) {
       other: +Math.max(0, pkg - (Number.isNaN(base) ? pkg : base) - (Number.isNaN(bonus) ? 0 : bonus)).toFixed(2),
     },
     minCgpa: cgpa, branches: form.branches, location: form.location, deadline: form.deadline,
-    jobRole: form.jobRole, about: form.about.trim(),
+    jobRole: form.jobRole, about: form.about.trim(), slots,
     jd: { responsibilities: lines(form.responsibilities), skills: lines(form.skills) },
   };
 }
@@ -511,7 +629,7 @@ export async function deleteDrive(id) {
 
 function studentStats(db, s) {
   const apps = db.applications.filter((a) => a.studentId === s.id);
-  const selected = apps.filter((a) => a.status === 'Selected').map((a) => db.drives.find((d) => d.id === a.driveId));
+  const selected = apps.filter((a) => a.status === 'Offer accepted').map((a) => db.drives.find((d) => d.id === a.driveId));
   return {
     ...publicStudent(s),
     applications: apps.filter((a) => a.status !== 'Withdrawn').length,
@@ -565,7 +683,7 @@ export async function getDashboard() {
   const upcoming = drives.filter((d) => !d.closed && d.deadline >= today)
     .sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 5);
   const pending = activeApps.filter((a) => ['Applied', 'Under review'].includes(a.status)).length;
-  const offers = activeApps.filter((a) => a.status === 'Selected')
+  const offers = activeApps.filter((a) => a.status === 'Offer accepted')
     .map((a) => db.drives.find((d) => d.id === a.driveId).packageLpa);
   return {
     openDrives: drives.filter((d) => !d.closed).length,
@@ -585,6 +703,6 @@ export async function getDashboard() {
 
 export function resetData() {
   localStorage.removeItem(DB_KEY);
-  localStorage.removeItem(SESSION_KEY);
+  logout();
   load();
 }

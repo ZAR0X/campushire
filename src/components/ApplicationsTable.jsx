@@ -60,7 +60,7 @@ export default function ApplicationsTable({ rows, onChanged, showDrive = true })
 
   const change = async (ids, status) => {
     if (!ids.length) return;
-    if (status === 'Selected' && !window.confirm(`Mark ${ids.length} application(s) as Selected? This records an offer for the student.`)) return;
+    if (status === 'Selected' && !window.confirm(`Mark ${ids.length} application(s) as Selected? The student will be asked to accept or decline the offer.`)) return;
     setBusy(true);
     try {
       const n = await setStatus(ids, status);

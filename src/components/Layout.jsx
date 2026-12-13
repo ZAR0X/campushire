@@ -17,12 +17,13 @@ export default function Layout() {
   return (
     <>
       <header className="nav panel" id="main-nav">
-        <NavLink to={session?.role === 'admin' ? '/admin' : '/drives'} id="nav-home" style={{ textDecoration: 'none' }}>
+        <NavLink to={session?.role === 'admin' ? '/admin' : '/home'} id="nav-home" style={{ textDecoration: 'none' }}>
           <Brand />
         </NavLink>
         <nav className="nav__links">
           {session?.role === 'student' && (
             <>
+              <NavLink to="/home" id="nav-home-link" className="nav__link">Home</NavLink>
               <NavLink to="/drives" id="nav-drives" className="nav__link">Drives</NavLink>
               <NavLink to="/applications" id="nav-applications" className="nav__link">My applications</NavLink>
               <NavLink to="/profile" id="nav-profile" className="nav__link">Profile</NavLink>

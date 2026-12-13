@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { getAllApplications, getAllDrivesForAdmin } from '../../api/api';
 import ApplicationsTable from '../../components/ApplicationsTable';
 
-const STATUSES = ['Applied', 'Under review', 'Shortlisted', 'Rejected', 'Selected', 'Withdrawn'];
+const STATUSES = ['Applied', 'Under review', 'Shortlisted', 'Rejected', 'Selected', 'Offer accepted', 'Offer declined', 'Withdrawn'];
 
 // Every application across all drives, with shortlist actions.
 export default function AdminApplications() {
@@ -30,7 +30,7 @@ export default function AdminApplications() {
         <div className="panel stat"><dt>Showing</dt><dd id="stat-total">{rows ? rows.length : '–'}</dd></div>
         <div className="panel stat"><dt>Waiting for review</dt><dd id="stat-review">{rows ? count('Under review') + count('Applied') : '–'}</dd></div>
         <div className="panel stat"><dt>Shortlisted</dt><dd id="stat-shortlisted">{rows ? count('Shortlisted') : '–'}</dd></div>
-        <div className="panel stat"><dt>Selected</dt><dd id="stat-selected">{rows ? count('Selected') : '–'}</dd></div>
+        <div className="panel stat"><dt>Offers (made / accepted)</dt><dd id="stat-selected">{rows ? `${count('Selected')} / ${count('Offer accepted')}` : '–'}</dd></div>
       </dl>
 
       <section className="panel section">

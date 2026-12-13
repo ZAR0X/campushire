@@ -5,7 +5,7 @@ import { getDashboard } from '../../api/api';
 const TASKS = [
   { to: '/admin/drives/new', id: 'task-new-drive', title: 'Post a new drive', text: 'Add a company, its package and its eligibility criteria.' },
   { to: '/admin/drives', id: 'task-drives', title: 'Manage drives', text: 'See every company, edit criteria, close or delete a drive.' },
-  { to: '/admin/applications?status=Under%20review', id: 'task-review', title: 'Review applications', text: 'Shortlist, reject or select candidates.' },
+  { to: '/admin/applications?status=Under%20review', id: 'task-review', title: 'Review applications', text: 'Shortlist, reject or make offers. Students accept or decline them.' },
   { to: '/admin/students', id: 'task-students', title: 'Student records', text: 'Look up any student and correct their CGPA or backlogs.' },
 ];
 

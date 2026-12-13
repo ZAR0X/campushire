@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyApplications, getProfile, savePreferences, withdraw } from '../api/api';
+import { acceptOffer, declineOffer, DREAM_FACTOR, getMyApplications, getProfile, savePreferences, withdraw } from '../api/api';
 import Toast from '../components/Toast';
 
 const ACTIVE = ['Applied', 'Under review', 'Shortlisted', 'Selected'];
@@ -120,6 +120,41 @@ export default function Applications() {
     }
   };
 
+  const refresh = async () => {
+    const [list, profile] = await Promise.all([getMyApplications({ quiet: true }), getProfile()]);
+    setApps(list);
+    setRanking(buildRanking(list, profile.preferences));
+  };
+
+  const onAccept = async (a) => {
+    const floor = +(a.packageLpa * DREAM_FACTOR).toFixed(2);
+    if (!window.confirm(`Accept the ${a.company} offer of ${a.packageLpa} LPA?\n\nOther offers will be declined, and pending applications paying less than ${floor} LPA will be withdrawn.`)) return;
+    setBusyId(a.id);
+    try {
+      const result = await acceptOffer(a.id);
+      await refresh();
+      window.alert(`Offer accepted: ${result.company}, ${result.packageLpa} LPA.` + (result.affected.length ? `\n\nAlso changed: ${result.affected.join('; ')}.` : ''));
+    } catch (e) {
+      setToast(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onDecline = async (a) => {
+    if (!window.confirm(`Decline the ${a.company} offer? This cannot be undone.`)) return;
+    setBusyId(a.id);
+    try {
+      await declineOffer(a.id);
+      await refresh();
+      setToast(`${a.company} offer declined.`);
+    } catch (e) {
+      setToast(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const onSaveRanking = async () => {
     setSaving(true);
     try {
@@ -134,7 +169,7 @@ export default function Applications() {
     <main className="page">
       <span className="eyebrow">Track</span>
       <h1 className="display" id="applications-heading">My <em>applications</em></h1>
-      <p className="lead">Statuses update on their own. New applications move to "Under review" within a few seconds.</p>
+      <p className="lead">Statuses update on their own. New applications move to "Under review" within a few seconds. When you get an offer, accept or decline it here.</p>
 
       {error && <p className="notice notice--error" id="applications-error">{error}</p>}
 
@@ -153,8 +188,14 @@ export default function Applications() {
                     <td>{a.role}</td>
                     <td>{a.packageLpa} LPA</td>
                     <td>{a.slot}</td>
-                    <td><span className={badgeClass(a.status)} id={`app-status-${a.id}`}>{a.status}</span></td>
+                    <td><span className={badgeClass(a.status)} id={`app-status-${a.id}`}>{a.status === 'Selected' ? 'Offer received' : a.status}</span></td>
                     <td>
+                      {a.status === 'Selected' && (
+                        <div className="offer-actions">
+                          <button type="button" id={`accept-offer-btn-${a.id}`} className="btn-ghost btn-ghost--sm btn-ghost--ok" disabled={busyId === a.id} onClick={() => onAccept(a)}>Accept</button>
+                          <button type="button" id={`decline-offer-btn-${a.id}`} className="btn-ghost btn-ghost--sm btn-ghost--danger" disabled={busyId === a.id} onClick={() => onDecline(a)}>Decline</button>
+                        </div>
+                      )}
                       {['Applied', 'Under review', 'Shortlisted'].includes(a.status) && (
                         <button type="button" id={`withdraw-btn-${a.id}`} className="btn-ghost btn-ghost--sm btn-ghost--danger"
                           disabled={busyId === a.id} onClick={() => onWithdraw(a)}>

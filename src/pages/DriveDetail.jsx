@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { apply, getDrive, todayIso } from '../api/api';
+import { apply, getDrive } from '../api/api';
 
 // The job description is a real <iframe>. Tests must switch into it to tick
 // "I have read the job description"; the frame tells this page via postMessage.
@@ -125,19 +125,28 @@ export default function DriveDetail() {
             </ul>
           </details>
 
-          {drive.application ? (
+          {drive.application?.status === 'Withdrawn' ? (
+            <p className="notice" id="already-applied" style={{ marginTop: '1.25rem' }}>
+              You withdrew from this drive, so you cannot apply again.{' '}
+              <span className="badge badge--Withdrawn" id="application-status">Withdrawn</span>
+            </p>
+          ) : drive.application ? (
             <div style={{ marginTop: '1.25rem' }}>
               <p className="notice" id="already-applied">
                 Applied on {new Date(drive.application.appliedAt).toLocaleDateString()} · interview {drive.application.slot} ·{' '}
-                <span className={`badge badge--${drive.application.status.replace(' ', '-')}`} id="application-status">{drive.application.status}</span>
+                <span className={`badge badge--${drive.application.status.replace(' ', '-')}`} id="application-status">{drive.application.status === 'Selected' ? 'Offer received' : drive.application.status}</span>
               </p>
               <Link to="/applications" id="go-to-applications" className="btn btn--block" style={{ marginTop: '1rem' }}>Track application</Link>
             </div>
           ) : (
             <form onSubmit={onApply} id="apply-form" noValidate style={{ display: 'grid', gap: '1rem', marginTop: '1.25rem' }}>
               <div className="field">
-                <label className="label" htmlFor="interview-date">Preferred interview date</label>
-                <input id="interview-date" type="date" className="input" min={todayIso()} value={slot} onChange={(e) => setSlot(e.target.value)} disabled={!eligible} />
+                <label className="label" htmlFor="interview-date">Interview date</label>
+                <select id="interview-date" className="select" value={slot} onChange={(e) => setSlot(e.target.value)} disabled={!eligible}>
+                  <option value="">Choose a date</option>
+                  {drive.slots.map((d) => <option key={d} value={d}>{new Date(d + 'T00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</option>)}
+                </select>
+                <span className="help">Dates are set by the placement officer. You cannot pick a date when you already have another interview.</span>
               </div>
               <div className="field">
                 <label className="label" htmlFor="resume-choice">Resume</label>

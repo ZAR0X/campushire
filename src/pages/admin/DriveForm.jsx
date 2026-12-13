@@ -6,7 +6,7 @@ import { BRANCHES, LOCATIONS, ROLES } from '../../mock/data';
 const empty = {
   company: '', role: '', type: 'Full-time', packageLpa: '', ctcBase: '', ctcBonus: '',
   minCgpa: '', branches: [], location: '', jobRole: '', deadline: '',
-  about: '', responsibilities: '', skills: '',
+  about: '', responsibilities: '', skills: '', slots: [],
 };
 
 // Create a drive (/admin/drives/new) or edit one (/admin/drives/:id/edit).
@@ -18,6 +18,7 @@ export default function DriveForm() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [newSlot, setNewSlot] = useState('');
 
   useEffect(() => {
     if (!editing) return;
@@ -25,7 +26,7 @@ export default function DriveForm() {
       company: d.company, role: d.role, type: d.type, packageLpa: String(d.packageLpa),
       ctcBase: String(d.ctc.base), ctcBonus: String(d.ctc.bonus), minCgpa: String(d.minCgpa),
       branches: d.branches, location: d.location, jobRole: d.jobRole, deadline: d.deadline,
-      about: d.about, responsibilities: d.jd.responsibilities.join('\n'), skills: d.jd.skills.join('\n'),
+      about: d.about, responsibilities: d.jd.responsibilities.join('\n'), skills: d.jd.skills.join('\n'), slots: d.slots || [],
     })).catch((e) => setMessage(e.message));
   }, [id, editing]);
 
@@ -148,6 +149,32 @@ export default function DriveForm() {
               {err('branches')}
             </div>
           </div>
+        </section>
+
+        <section className="panel section">
+          <h2 className="h2">Interview dates</h2>
+          <p className="muted small" style={{ marginBottom: '1rem' }}>Students pick one of these dates when they apply.</p>
+          <div className="row" style={{ alignItems: 'end' }}>
+            <div className="field">
+              <label className="label" htmlFor="drive-slot-input">Add a date</label>
+              <input id="drive-slot-input" type="date" className="input" value={newSlot} onChange={(e) => setNewSlot(e.target.value)} />
+            </div>
+            <button type="button" id="drive-slot-add" className="btn-ghost" style={{ minHeight: '3rem' }} disabled={!newSlot}
+              onClick={() => { if (!form.slots.includes(newSlot)) setForm({ ...form, slots: [...form.slots, newSlot].sort() }); setNewSlot(''); }}>
+              Add date
+            </button>
+          </div>
+          <ul className="chips" id="drive-slot-list">
+            {form.slots.map((d) => (
+              <li key={d} className="chip" id={`drive-slot-${d}`}>
+                {d}
+                <button type="button" id={`drive-slot-remove-${d}`} aria-label={`Remove ${d}`}
+                  onClick={() => setForm({ ...form, slots: form.slots.filter((x) => x !== d) })}>×</button>
+              </li>
+            ))}
+            {form.slots.length === 0 && <li className="muted small" id="drive-slot-empty">No dates added yet.</li>}
+          </ul>
+          {err('slots')}
         </section>
 
         <section className="panel section">

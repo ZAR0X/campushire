@@ -21,8 +21,8 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const session = await login(email, password);
-      const target = location.state?.from || (session.role === 'admin' ? '/admin' : '/drives');
+      const session = await login(email, password, remember);
+      const target = location.state?.from || (session.role === 'admin' ? '/admin' : '/home');
       navigate(target, { replace: true });
     } catch (err) {
       setError(err.message);
