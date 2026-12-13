@@ -25,14 +25,20 @@ export default function Layout() {
             <>
               <NavLink to="/drives" id="nav-drives" className="nav__link">Drives</NavLink>
               <NavLink to="/applications" id="nav-applications" className="nav__link">My applications</NavLink>
+              <NavLink to="/profile" id="nav-profile" className="nav__link">Profile</NavLink>
             </>
           )}
           {session?.role === 'admin' && (
-            <NavLink to="/admin" id="nav-admin" className="nav__link">Shortlist</NavLink>
+            <>
+              <NavLink to="/admin" end id="nav-admin" className="nav__link">Dashboard</NavLink>
+              <NavLink to="/admin/drives" id="nav-admin-drives" className="nav__link">Drives</NavLink>
+              <NavLink to="/admin/applications" id="nav-admin-applications" className="nav__link">Applications</NavLink>
+              <NavLink to="/admin/students" id="nav-admin-students" className="nav__link">Students</NavLink>
+            </>
           )}
         </nav>
         <div className="nav__user">
-          <span>Signed in as <strong id="nav-user-name">{session?.name}</strong></span>
+          <span>{session?.role === 'admin' ? 'Officer' : 'Student'} · <strong id="nav-user-name">{session?.name}</strong></span>
           <button type="button" id="logout-btn" className="btn-ghost btn-ghost--sm" onClick={onLogout}>Log out</button>
         </div>
       </header>

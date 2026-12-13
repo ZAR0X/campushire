@@ -4,7 +4,7 @@
 
 import { seedStudents, seedAdmins, seedDrives, seedApplications } from '../mock/data';
 
-const DB_KEY = 'pp-db-v1';
+const DB_KEY = 'pp-db-v2';
 const SESSION_KEY = 'pp-session';
 const DELAY_MS = 700;            // fake network delay, so waits behave like the real backend
 const REVIEW_AFTER_MS = 4000;    // Applied -> Under review after this long
@@ -28,7 +28,7 @@ function seed() {
     admins: clone(seedAdmins),
     drives: clone(seedDrives),
     applications: clone(seedApplications),
-    nextId: { student: 50, application: 50 },
+    nextId: { student: 50, application: 50, drive: 50 },
   };
 }
 
@@ -145,7 +145,7 @@ export function todayIso() {
 }
 
 export function isClosed(drive) {
-  return new Date(drive.deadline + 'T23:59:59') < new Date();
+  return !!drive.closedByOfficer || new Date(drive.deadline + 'T23:59:59') < new Date();
 }
 
 function eligibilityChecks(student, drive) {
@@ -346,22 +346,239 @@ export async function setStatus(applicationIds, status) {
 }
 
 export async function updateStudentCgpa(studentId, cgpa) {
+  return updateStudent(studentId, { cgpa });
+}
+
+// Officer corrects academic data. Students cannot change these themselves.
+export async function updateStudent(studentId, { cgpa, backlogs }) {
   await wait(400);
   requireSession('admin');
-  const value = Number(cgpa);
-  if (Number.isNaN(value) || value < 0 || value > 10) throw new ApiError(400, 'VALIDATION', 'CGPA must be between 0 and 10.');
   const db = load();
   const s = db.students.find((x) => x.id === Number(studentId));
   if (!s) throw new ApiError(404, 'NOT_FOUND', 'Student not found.');
-  s.cgpa = value;
+  if (cgpa !== undefined) {
+    const value = Number(cgpa);
+    if (cgpa === '' || Number.isNaN(value) || value < 0 || value > 10) throw new ApiError(400, 'VALIDATION', 'CGPA must be between 0 and 10.');
+    s.cgpa = value;
+  }
+  if (backlogs !== undefined) {
+    const value = Number(backlogs);
+    if (backlogs === '' || !Number.isInteger(value) || value < 0) throw new ApiError(400, 'VALIDATION', 'Backlogs must be 0 or more.');
+    s.backlogs = value;
+  }
   save(db);
   return publicStudent(s);
 }
 
-export async function getAllDrivesForAdmin() {
-  await wait(300);
+// ---------- Admin: drives (companies and their criteria) ----------
+
+// Students who meet the drive's criteria, ignoring whether it is still open.
+function meetsCriteria(s, d) {
+  return eligibilityReasons(s, { ...d, closedByOfficer: false, deadline: '9999-12-31' }).length === 0;
+}
+
+function driveStats(db, d) {
+  const apps = db.applications.filter((a) => a.driveId === d.id && a.status !== 'Withdrawn');
+  const eligibleCount = db.students.filter((s) => meetsCriteria(s, d)).length;
+  return {
+    ...d,
+    closed: isClosed(d),
+    applicants: apps.length,
+    shortlisted: apps.filter((a) => a.status === 'Shortlisted').length,
+    selected: apps.filter((a) => a.status === 'Selected').length,
+    eligibleCount,
+  };
+}
+
+export async function getAllDrivesForAdmin(filters = {}) {
+  await wait();
   requireSession('admin');
-  return load().drives;
+  const db = load();
+  advanceStatuses(db);
+  let list = db.drives.map((d) => driveStats(db, d));
+  const q = (filters.search || '').trim().toLowerCase();
+  if (q) list = list.filter((d) => d.company.toLowerCase().includes(q) || d.role.toLowerCase().includes(q));
+  if (filters.state === 'open') list = list.filter((d) => !d.closed);
+  if (filters.state === 'closed') list = list.filter((d) => d.closed);
+  return list.sort((a, b) => a.id - b.id);
+}
+
+export async function getDriveForAdmin(id) {
+  await wait();
+  requireSession('admin');
+  const db = load();
+  advanceStatuses(db);
+  const d = db.drives.find((x) => x.id === Number(id));
+  if (!d) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  const applicants = db.applications.filter((a) => a.driveId === d.id).map((a) => {
+    const s = db.students.find((x) => x.id === a.studentId);
+    return { ...a, studentName: s.name, roll: s.roll, branch: s.branch, cgpa: s.cgpa, backlogs: s.backlogs };
+  }).sort((a, b) => a.id - b.id);
+  const appliedIds = new Set(applicants.filter((a) => a.status !== 'Withdrawn').map((a) => a.studentId));
+  const eligibleNotApplied = db.students
+    .filter((s) => !appliedIds.has(s.id) && meetsCriteria(s, d))
+    .map(publicStudent);
+  return { ...driveStats(db, d), applicants, eligibleNotApplied };
+}
+
+function validateDrive(form) {
+  const errors = {};
+  const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
+  if (!form.company || form.company.trim().length < 2) errors.company = 'Enter the company name.';
+  if (!form.role || form.role.trim().length < 2) errors.role = 'Enter the job title.';
+  if (!['Full-time', 'Internship'].includes(form.type)) errors.type = 'Choose a job type.';
+  const pkg = num(form.packageLpa);
+  if (Number.isNaN(pkg) || pkg <= 0 || pkg > 100) errors.packageLpa = 'Package must be between 0.1 and 100 LPA.';
+  const cgpa = num(form.minCgpa);
+  if (Number.isNaN(cgpa) || cgpa < 0 || cgpa > 10) errors.minCgpa = 'Minimum CGPA must be between 0 and 10.';
+  if (!form.branches || form.branches.length === 0) errors.branches = 'Choose at least one eligible branch.';
+  if (!form.location) errors.location = 'Choose a location.';
+  if (!form.jobRole) errors.jobRole = 'Choose a role category.';
+  if (!form.deadline) errors.deadline = 'Choose a deadline.';
+  else if (!form.id && form.deadline < todayIso()) errors.deadline = 'The deadline cannot be in the past.';
+  if (!form.about || form.about.trim().length < 10) errors.about = 'Describe the company in at least 10 characters.';
+  const lines = (t) => (t || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  if (lines(form.responsibilities).length === 0) errors.responsibilities = 'Add at least one responsibility.';
+  if (lines(form.skills).length === 0) errors.skills = 'Add at least one skill.';
+  if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION', 'Please fix the highlighted fields.', errors);
+  const base = num(form.ctcBase);
+  const bonus = num(form.ctcBonus);
+  return {
+    company: form.company.trim(), role: form.role.trim(), type: form.type, packageLpa: pkg,
+    ctc: {
+      base: Number.isNaN(base) ? pkg : base,
+      bonus: Number.isNaN(bonus) ? 0 : bonus,
+      other: +Math.max(0, pkg - (Number.isNaN(base) ? pkg : base) - (Number.isNaN(bonus) ? 0 : bonus)).toFixed(2),
+    },
+    minCgpa: cgpa, branches: form.branches, location: form.location, deadline: form.deadline,
+    jobRole: form.jobRole, about: form.about.trim(),
+    jd: { responsibilities: lines(form.responsibilities), skills: lines(form.skills) },
+  };
+}
+
+export async function createDrive(form) {
+  await wait();
+  requireSession('admin');
+  const data = validateDrive(form);
+  const db = load();
+  if (db.drives.some((d) => d.company.toLowerCase() === data.company.toLowerCase() && d.role.toLowerCase() === data.role.toLowerCase())) {
+    throw new ApiError(409, 'DUPLICATE', `A drive for ${data.company} – ${data.role} already exists.`);
+  }
+  const drive = { id: db.nextId.drive++, ...data, closedByOfficer: false };
+  db.drives.push(drive);
+  save(db);
+  return drive;
+}
+
+export async function updateDrive(id, form) {
+  await wait();
+  requireSession('admin');
+  const data = validateDrive({ ...form, id });
+  const db = load();
+  const d = db.drives.find((x) => x.id === Number(id));
+  if (!d) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  Object.assign(d, data);
+  save(db);
+  return d;
+}
+
+export async function setDriveClosed(id, closed) {
+  await wait(400);
+  requireSession('admin');
+  const db = load();
+  const d = db.drives.find((x) => x.id === Number(id));
+  if (!d) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  d.closedByOfficer = !!closed;
+  save(db);
+  return driveStats(db, d);
+}
+
+// A drive with applications cannot be deleted (like a foreign key in SQL); close it instead.
+export async function deleteDrive(id) {
+  await wait();
+  requireSession('admin');
+  const db = load();
+  const d = db.drives.find((x) => x.id === Number(id));
+  if (!d) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  const count = db.applications.filter((a) => a.driveId === d.id).length;
+  if (count) throw new ApiError(409, 'HAS_APPLICATIONS', `${d.company} has ${count} application(s). Close the drive instead of deleting it.`);
+  db.drives = db.drives.filter((x) => x.id !== d.id);
+  save(db);
+  return true;
+}
+
+// ---------- Admin: students ----------
+
+function studentStats(db, s) {
+  const apps = db.applications.filter((a) => a.studentId === s.id);
+  const selected = apps.filter((a) => a.status === 'Selected').map((a) => db.drives.find((d) => d.id === a.driveId));
+  return {
+    ...publicStudent(s),
+    applications: apps.filter((a) => a.status !== 'Withdrawn').length,
+    placed: s.currentOfferLpa != null,
+    placedAt: selected.map((d) => d.company).join(', ') || null,
+  };
+}
+
+export async function getStudents(filters = {}) {
+  await wait();
+  requireSession('admin');
+  const db = load();
+  let list = db.students.map((s) => studentStats(db, s));
+  const q = (filters.search || '').trim().toLowerCase();
+  if (q) list = list.filter((s) => s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q));
+  if (filters.branch) list = list.filter((s) => s.branch === filters.branch);
+  if (filters.placement === 'placed') list = list.filter((s) => s.placed);
+  if (filters.placement === 'unplaced') list = list.filter((s) => !s.placed);
+  return list.sort((a, b) => a.roll.localeCompare(b.roll));
+}
+
+export async function getStudentForAdmin(id) {
+  await wait();
+  requireSession('admin');
+  const db = load();
+  advanceStatuses(db);
+  const s = db.students.find((x) => x.id === Number(id));
+  if (!s) throw new ApiError(404, 'NOT_FOUND', 'Student not found.');
+  const applications = db.applications.filter((a) => a.studentId === s.id).map((a) => withDrive(db, a))
+    .sort((a, b) => b.appliedAt - a.appliedAt);
+  const eligibleDrives = db.drives.filter((d) => eligibilityReasons(s, d).length === 0).map((d) => d.company);
+  return { ...studentStats(db, s), applicationList: applications, eligibleDrives };
+}
+
+// ---------- Admin: dashboard ----------
+
+export async function getDashboard() {
+  await wait();
+  requireSession('admin');
+  const db = load();
+  advanceStatuses(db);
+  const drives = db.drives.map((d) => driveStats(db, d));
+  const activeApps = db.applications.filter((a) => a.status !== 'Withdrawn');
+  const placed = db.students.filter((s) => s.currentOfferLpa != null);
+  const branches = [...new Set(db.students.map((s) => s.branch))].sort().map((branch) => {
+    const all = db.students.filter((s) => s.branch === branch);
+    const p = all.filter((s) => s.currentOfferLpa != null).length;
+    return { branch, students: all.length, placed: p, percent: Math.round((p / all.length) * 100) };
+  });
+  const today = todayIso();
+  const upcoming = drives.filter((d) => !d.closed && d.deadline >= today)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 5);
+  const pending = activeApps.filter((a) => ['Applied', 'Under review'].includes(a.status)).length;
+  const offers = activeApps.filter((a) => a.status === 'Selected')
+    .map((a) => db.drives.find((d) => d.id === a.driveId).packageLpa);
+  return {
+    openDrives: drives.filter((d) => !d.closed).length,
+    totalDrives: drives.length,
+    students: db.students.length,
+    placed: placed.length,
+    applications: activeApps.length,
+    pending,
+    highestOffer: offers.length ? Math.max(...offers) : 0,
+    averageOffer: offers.length ? +(offers.reduce((x, y) => x + y, 0) / offers.length).toFixed(2) : 0,
+    branches,
+    upcoming,
+  };
 }
 
 // ---------- Test support ----------

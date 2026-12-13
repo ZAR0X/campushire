@@ -151,33 +151,114 @@ new Actions(driver).clickAndHold(from).moveToElement(to).release().perform();
 
 ---
 
-## Page 5 — Admin shortlist (Member A)
+## Page 5 — Admin: placement officer (Member A)
 
-Topics: right-click, double-click, Actions class, checkboxes in a table, `DataProvider`.
+Topics: right-click, double-click, Actions class, checkboxes in a table, form validation, confirm alerts, `DataProvider` (drive criteria and CGPA limits).
 
-### `/admin`
+The officer posts drives and sets their criteria, reviews applications, and corrects student records.
+
+### `/admin` — Dashboard
 | Element | Locator | Notes |
 |---|---|---|
+| Heading | `By.id("dashboard-heading")` | |
+| Stats | `By.id("stat-open-drives")`, `stat-placed`, `stat-pending`, `stat-highest` | |
+| Task cards | `By.id("task-new-drive")`, `task-drives`, `task-review`, `task-students` | links |
+| Branch table | `By.id("branch-table")`, row `By.id("branch-row-CSE")` | |
+| Upcoming deadlines | `By.id("upcoming-table")`, link `By.id("upcoming-link-<driveId>")` | |
+
+### `/admin/drives` — All drives (companies)
+| Element | Locator | Notes |
+|---|---|---|
+| New drive | `By.id("new-drive-btn")` | |
+| Search | `By.id("admin-drive-search")`, button `admin-drive-search-btn` | |
+| Show filter | `By.id("admin-drive-state")` | values `""`, `open`, `closed` |
+| Table | `By.id("admin-drives-table")` | |
+| A row | `By.id("admin-drive-row-<id>")` or `//tr[@data-company='HCLTech']` | |
+| Company link | `By.id("admin-drive-link-<id>")` | |
+| Applied count | `By.id("admin-drive-applicants-<id>")` | "2 / 4 eligible" |
+| Status | `By.id("admin-drive-status-<id>")` | Open / Closed by officer / Deadline passed |
+| Row buttons | `By.id("view-applicants-<id>")`, `edit-drive-<id>`, `toggle-drive-<id>`, `delete-drive-<id>` | Close asks a **confirm**. Delete asks a **confirm**; if the drive has applications it is refused with a **simple alert** |
+
+### `/admin/drives/new` and `/admin/drives/<id>/edit` — Drive form
+| Element | Locator | Notes |
+|---|---|---|
+| Company, job title | `By.id("drive-company")`, `drive-role` | |
+| Job type | `By.id("drive-type-full-time")`, `drive-type-internship` | radio |
+| Role category | `By.id("drive-job-role")` | single `<select>` |
+| Location | `By.id("drive-location")` | single `<select>` |
+| Deadline | `By.id("drive-deadline")` | date; cannot be in the past for a new drive |
+| Package, base, bonus | `By.id("drive-package")`, `drive-ctc-base`, `drive-ctc-bonus` | |
+| Minimum CGPA | `By.id("drive-min-cgpa")` | 0–10 |
+| Eligible branches | `By.id("drive-branches")` | **multi `<select>`** |
+| About, responsibilities, skills | `By.id("drive-about")`, `drive-responsibilities`, `drive-skills` | `<textarea>`; one item per line |
+| Field errors | `By.id("drive-<field>-error")` e.g. `drive-company-error`, `drive-minCgpa-error`, `drive-branches-error` | |
+| Form error | `By.id("drive-form-error")` | also shows duplicate company + role |
+| Submit / cancel | `By.id("drive-form-submit")`, `drive-form-cancel` | success shows a **simple alert**, then the drive page |
+
+### `/admin/drives/<id>` — One drive and its applicants
+| Element | Locator | Notes |
+|---|---|---|
+| Title, role | `By.id("admin-drive-title")`, `admin-drive-role` | |
+| Edit criteria | `By.id("admin-drive-edit-btn")` | |
+| Facts | `By.id("admin-fact-package")`, `admin-fact-cgpa`, `admin-fact-branches`, `admin-fact-deadline` | |
+| Stats | `By.id("drive-stat-eligible")`, `drive-stat-applied`, `drive-stat-shortlisted`, `drive-stat-selected` | |
+| Status filter | `By.id("drive-applicant-status")` | |
+| Applicants table | same as the Applications table below | |
+| Eligible but not applied | `By.id("eligible-not-applied-table")`, row `eligible-row-<studentId>` | |
+
+### `/admin/applications` — All applications (shortlisting)
+| Element | Locator | Notes |
+|---|---|---|
+| Filters | `By.id("admin-filter-drive")`, `admin-filter-status` | single `<select>` |
 | Stats | `By.id("stat-total")`, `stat-review`, `stat-shortlisted`, `stat-selected` | |
-| Drive filter | `By.id("admin-filter-drive")` | single `<select>` |
-| Status filter | `By.id("admin-filter-status")` | single `<select>` |
-| Tick all | `By.id("select-all")` | |
-| Tick one row | `By.id("select-<appId>")` | |
-| Ticked count | `By.id("selected-count")` | |
-| Bulk buttons | `By.id("bulk-shortlist-btn")`, `bulk-reject-btn`, `bulk-select-btn` | "Mark selected" opens a **confirm** |
+| Tick all / one row | `By.id("select-all")`, `select-<appId>` | |
+| Ticked count | `By.id("selected-count")` | "2 of 9 ticked" |
+| Bulk buttons | `By.id("bulk-shortlist-btn")`, `bulk-reject-btn`, `bulk-select-btn` | "Mark selected" asks a **confirm** |
 | A row | `By.id("admin-row-<appId>")` or `//tr[@data-roll='22ECE014']` | **right-click** opens the row menu |
 | Row menu | `By.id("row-menu")`: `menu-shortlist`, `menu-reject`, `menu-select` | |
 | CGPA cell | `By.id("cgpa-<appId>")` | **double-click** to edit |
 | CGPA editor | `By.id("cgpa-input-<appId>")` | type, then `Keys.ENTER` to save or `Keys.ESCAPE` to cancel |
+| Student / drive links | `By.id("student-link-<appId>")`, `drive-link-<appId>` | |
 | Status | `By.id("admin-status-<appId>")` | |
 | Toast | `By.cssSelector("[id^='toast-']")` | |
+
+### `/admin/students` — All students
+| Element | Locator | Notes |
+|---|---|---|
+| Search | `By.id("student-search")` | press Enter |
+| Branch | `By.id("student-branch")` | single `<select>` |
+| Placement | `By.id("placement-all")`, `placement-placed`, `placement-unplaced` | radio |
+| Table / row | `By.id("students-table")`, `student-row-<id>` or `//tr[@data-roll='22CSE001']` | |
+| Open student | `By.id("student-open-<id>")` | |
+| Placement badge | `By.id("student-placed-<id>")` | |
+
+### `/admin/students/<id>` — One student
+| Element | Locator | Notes |
+|---|---|---|
+| Name, email | `By.id("student-name")`, `student-email` | |
+| Facts | `By.id("student-cgpa")`, `student-backlogs`, `student-applications`, `student-offer` | |
+| Edit CGPA / backlogs | `By.id("edit-cgpa")`, `edit-backlogs` | |
+| Save | `By.id("student-save-btn")` | success `student-edit-success`, error `student-edit-error` |
+| Eligible drives | `By.id("student-eligible-drives")` | changes straight after saving |
+| Applications | `By.id("student-applications-table")` | |
+
+---
+
+## Student profile — `/profile` (Member D)
+| Element | Locator |
+|---|---|
+| Name, email | `By.id("profile-name")`, `profile-email` |
+| Facts | `By.id("profile-cgpa")`, `profile-backlogs`, `profile-branch`, `profile-offer` |
+| Details | `By.id("profile-gender")`, `profile-roles`, `profile-resume` |
+| Rules | `By.id("profile-rules")`; dream offer line `profile-dream-rule` |
 
 ---
 
 ## Shared (every page after login)
 | Element | Locator |
 |---|---|
-| Nav links | `By.id("nav-drives")`, `nav-applications`, `nav-admin` |
+| Student nav | `By.id("nav-drives")`, `nav-applications`, `nav-profile` |
+| Officer nav | `By.id("nav-admin")` (Dashboard), `nav-admin-drives`, `nav-admin-applications`, `nav-admin-students` |
 | Logged-in name | `By.id("nav-user-name")` |
 | Log out | `By.id("logout-btn")` |
 | Footer | `By.id("page-footer")` |

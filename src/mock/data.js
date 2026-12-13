@@ -26,6 +26,36 @@ export const seedStudents = [
     roll: '22CSE037', branch: 'CSE', cgpa: 9.1, backlogs: 0, gender: 'Female',
     roles: ['Developer', 'Data Analyst'], currentOfferLpa: 8, preferences: [],
   },
+  {
+    id: 5, name: 'Rohan Gupta', email: 'rohan@student.test', password: 'Test@1234',
+    roll: '22CSE052', branch: 'CSE', cgpa: 7.0, backlogs: 0, gender: 'Male',
+    roles: ['QA / Testing'], currentOfferLpa: null, preferences: [],
+  },
+  {
+    id: 6, name: 'Ananya Rao', email: 'ananya@student.test', password: 'Test@1234',
+    roll: '22IT008', branch: 'IT', cgpa: 8.7, backlogs: 0, gender: 'Female',
+    roles: ['Developer', 'DevOps'], currentOfferLpa: 4.5, preferences: [],
+  },
+  {
+    id: 7, name: 'Vikram Nair', email: 'vikram@student.test', password: 'Test@1234',
+    roll: '22MECH019', branch: 'MECH', cgpa: 7.4, backlogs: 0, gender: 'Male',
+    roles: ['Support'], currentOfferLpa: null, preferences: [],
+  },
+  {
+    id: 8, name: 'Sara Khan', email: 'sara@student.test', password: 'Test@1234',
+    roll: '22ECE031', branch: 'ECE', cgpa: 8.0, backlogs: 0, gender: 'Female',
+    roles: ['Data Analyst'], currentOfferLpa: null, preferences: [],
+  },
+  {
+    id: 9, name: 'Arjun Mehta', email: 'arjun@student.test', password: 'Test@1234',
+    roll: '22EEE011', branch: 'EEE', cgpa: 6.9, backlogs: 1, gender: 'Male',
+    roles: ['Support'], currentOfferLpa: null, preferences: [],
+  },
+  {
+    id: 10, name: 'Priya Das', email: 'priya@student.test', password: 'Test@1234',
+    roll: '22CIVIL004', branch: 'CIVIL', cgpa: 7.8, backlogs: 0, gender: 'Female',
+    roles: ['Support'], currentOfferLpa: null, preferences: [],
+  },
 ];
 
 export const seedAdmins = [
@@ -105,5 +135,9 @@ export const seedApplications = [
   { id: 2, studentId: 1, driveId: 2, status: 'Under review', appliedAt: Date.parse('2026-12-05T09:30:00'), slot: '2027-01-08', resume: 'aarav_resume.pdf' },
   { id: 3, studentId: 1, driveId: 7, status: 'Shortlisted', appliedAt: Date.parse('2026-12-07T11:00:00'), slot: '2027-01-12', resume: 'aarav_resume.pdf' },
   { id: 4, studentId: 1, driveId: 10, status: 'Under review', appliedAt: Date.parse('2026-12-09T16:15:00'), slot: '2027-01-14', resume: 'aarav_resume.pdf' },
+  { id: 6, studentId: 6, driveId: 1, status: 'Selected', appliedAt: Date.parse('2026-11-25T10:00:00'), slot: '2026-12-04', resume: 'ananya_resume.pdf' },
+  { id: 7, studentId: 5, driveId: 1, status: 'Shortlisted', appliedAt: Date.parse('2026-12-08T10:00:00'), slot: '2027-01-09', resume: 'rohan_resume.pdf' },
+  { id: 8, studentId: 8, driveId: 8, status: 'Under review', appliedAt: Date.parse('2026-12-10T14:00:00'), slot: '2027-01-15', resume: 'sara_resume.pdf' },
+  { id: 9, studentId: 7, driveId: 12, status: 'Rejected', appliedAt: Date.parse('2026-12-03T09:00:00'), slot: '2027-01-05', resume: 'vikram_resume.pdf' },
   { id: 5, studentId: 2, driveId: 2, status: 'Under review', appliedAt: Date.parse('2026-12-06T12:00:00'), slot: '2027-01-08', resume: 'diya_resume.pdf' },
 ];

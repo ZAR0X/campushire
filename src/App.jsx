@@ -7,7 +7,14 @@ import Drives from './pages/Drives';
 import DriveDetail from './pages/DriveDetail';
 import Company from './pages/Company';
 import Applications from './pages/Applications';
-import Admin from './pages/Admin';
+import Profile from './pages/Profile';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminDrives from './pages/admin/AdminDrives';
+import DriveForm from './pages/admin/DriveForm';
+import AdminDriveDetail from './pages/admin/AdminDriveDetail';
+import AdminApplications from './pages/admin/AdminApplications';
+import AdminStudents from './pages/admin/AdminStudents';
+import AdminStudentDetail from './pages/admin/AdminStudentDetail';
 import Reset from './pages/Reset';
 
 function Protected({ role, children }) {
@@ -32,7 +39,15 @@ export default function App() {
           <Route path="/drives" element={<Protected role="student"><Drives /></Protected>} />
           <Route path="/drives/:id" element={<Protected role="student"><DriveDetail /></Protected>} />
           <Route path="/applications" element={<Protected role="student"><Applications /></Protected>} />
-          <Route path="/admin" element={<Protected role="admin"><Admin /></Protected>} />
+          <Route path="/profile" element={<Protected role="student"><Profile /></Protected>} />
+          <Route path="/admin" element={<Protected role="admin"><AdminDashboard /></Protected>} />
+          <Route path="/admin/drives" element={<Protected role="admin"><AdminDrives /></Protected>} />
+          <Route path="/admin/drives/new" element={<Protected role="admin"><DriveForm /></Protected>} />
+          <Route path="/admin/drives/:id" element={<Protected role="admin"><AdminDriveDetail /></Protected>} />
+          <Route path="/admin/drives/:id/edit" element={<Protected role="admin"><DriveForm key="edit" /></Protected>} />
+          <Route path="/admin/applications" element={<Protected role="admin"><AdminApplications /></Protected>} />
+          <Route path="/admin/students" element={<Protected role="admin"><AdminStudents /></Protected>} />
+          <Route path="/admin/students/:id" element={<Protected role="admin"><AdminStudentDetail /></Protected>} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
