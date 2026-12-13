@@ -2,9 +2,22 @@
 
 React frontend with a mock API. Selenium tests run against it now; the Java backend replaces the mock later.
 
+## What makes it different: Drive Day Live
+Most placement portals stop at "shortlisted". The interview day itself still runs on paper lists, shouting names in corridors and WhatsApp forwards. CampusHire runs that day.
+
+- **Officer control room** (`/admin/live/<id>`): plan the rounds (aptitude, technical, HR) and their rooms, start the day, call the next candidate into a free room, mark them cleared or out, undo a mistake, send an announcement, end the day.
+- **Student live card** (top of `/home`, and `/live`): your token, your place in the queue, the estimated wait, and the room to go to. When you are called, the card turns orange and the browser tab flashes.
+- **Hall screen** (`/board/<id>`, no login): for the TV in the waiting hall. Rooms, who is inside, the next tokens and the announcement. Shows first names only.
+- **Results flow back**: clearing the last round sets the application to "Selected" (an offer the student accepts on My applications). "Out" sets it to "Rejected".
+- **After the day**: a funnel showing how many cleared each round.
+
+All three screens update together. Open the control room in one tab and a student or the hall screen in another: each action appears in the other tab within a second (the browser's `storage` event). With the Java backend this becomes server-sent events.
+
+**Demo**: after a reset, the Cognizant drive (`/admin/live/13`) is already running with 24 candidates. Aarav is in the Technical interview queue and Rohan is in HR. To see both sides at once, log in as the officer with "Remember me" ticked in one tab, and as Aarav without it in another tab.
+
 ## Run
 ```bash
-cd placement-portal
+cd campushire/frontend
 npm install
 npm run dev
 ```
@@ -21,13 +34,16 @@ Open http://localhost:5173
 | Student, offer waiting | `sara@student.test` | `Test@1234` | Mu Sigma offer (5.5 LPA) to accept or decline |
 | Placement officer | `admin@placement.test` | `Admin@1234` | all `/admin` pages |
 
-Four more students (Ananya, Vikram, Arjun, Priya) fill the officer's lists. Their passwords are the same.
+Four more students (Ananya, Vikram, Arjun, Priya) fill the officer's lists. Twenty more (`<firstname>@student.test`, for example `ishaan@student.test`) are candidates on the live Cognizant drive day. Their passwords are the same.
 
 ## Pages
 | Who | Page | URL |
 |---|---|---|
 | Everyone | Login, Register | `/login`, `/register` |
 | Everyone | Company profile (opens in a new tab) | `/company/<id>` |
+| Everyone | Hall screen for a drive day (no login) | `/board/<id>` |
+| Student | My drive day | `/live` |
+| Officer | Drive days, control room | `/admin/live`, `/admin/live/<id>` |
 | Student | Home: offers waiting, next interview, drives closing soon | `/home` |
 | Student | Drives list | `/drives` |
 | Student | Drive details and apply | `/drives/<id>` |
@@ -57,7 +73,7 @@ Four more students (Ananya, Vikram, Arjun, Priya) fill the officer's lists. Thei
 A student can withdraw while the status is Applied, Under review or Shortlisted.
 
 ## Login sessions
-"Remember me" ticked keeps you logged in after the browser closes (localStorage). Unticked, the login ends when the tab closes (sessionStorage).
+"Remember me" ticked keeps you logged in after the browser closes (localStorage). Unticked, the login ends when the tab closes (sessionStorage), and it belongs to that tab only, so another tab can stay logged in as someone else.
 
 ## Reset data between tests
 Open `http://localhost:5173/reset`.
@@ -88,6 +104,8 @@ Data is stored in the browser's localStorage, so one test's apply or withdraw ch
 src/
   api/api.js        mock API: the only file that changes when the backend is ready
   mock/data.js      seed data
+  mock/liveSeed.js  the running Cognizant drive day (20 extra students)
+  hooks/useLive.js  keeps live screens current (storage event + polling)
   pages/            one file per page
   components/       nav, toast
 LOCATORS.md         every element id for Selenium

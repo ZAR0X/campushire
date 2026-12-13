@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getStudentHome } from '../api/api';
+import { getMyLive, getStudentHome } from '../api/api';
+import useLive from '../hooks/useLive';
+import LiveCard from '../components/LiveCard';
 
 const fmt = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -8,6 +10,8 @@ const fmt = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { weekday:
 export default function Home() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const { data: liveDays } = useLive(getMyLive, [], 3000);
+  const today = liveDays?.filter((d) => d.status === 'live') || [];
 
   useEffect(() => { getStudentHome().then(setData).catch((e) => setError(e.message)); }, []);
 
@@ -33,6 +37,8 @@ export default function Home() {
           <Link to="/drives" id="home-browse-btn" className="btn">Browse all drives</Link>
         </div>
       </div>
+
+      {today.length > 0 && <div className="live-stack" style={{ marginTop: 20 }}>{today.map((d) => <LiveCard key={d.driveId} day={d} />)}</div>}
 
       {pendingOffers.length > 0 && (
         <div className="notice notice--ok offer-banner" id="offer-banner" style={{ marginTop: 20 }}>

@@ -1,6 +1,8 @@
+import useLive from '../../hooks/useLive';
+import { LiveNow } from './LiveList';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getDashboard } from '../../api/api';
+import { getDashboard, getLiveDrivesForAdmin } from '../../api/api';
 
 const TASKS = [
   { to: '/admin/drives/new', id: 'task-new-drive', title: 'Post a new drive', text: 'Add a company, its package and its eligibility criteria.' },
@@ -10,6 +12,7 @@ const TASKS = [
 ];
 
 export default function AdminDashboard() {
+  const { data: liveDays } = useLive(getLiveDrivesForAdmin, [], 5000);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -26,7 +29,9 @@ export default function AdminDashboard() {
 
       {data && (
         <>
-          <dl className="stats">
+          <LiveNow drives={(liveDays || []).filter((d) => d.status === 'live')} />
+
+      <dl className="stats">
             <div className="panel stat"><dt>Open drives</dt><dd id="stat-open-drives">{data.openDrives}<small className="muted"> / {data.totalDrives}</small></dd></div>
             <div className="panel stat"><dt>Students placed</dt><dd id="stat-placed">{data.placed}<small className="muted"> / {data.students}</small></dd></div>
             <div className="panel stat"><dt>Waiting for review</dt><dd id="stat-pending">{data.pending}</dd></div>

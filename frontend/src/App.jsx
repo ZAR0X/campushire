@@ -17,6 +17,10 @@ import AdminApplications from './pages/admin/AdminApplications';
 import AdminStudents from './pages/admin/AdminStudents';
 import AdminStudentDetail from './pages/admin/AdminStudentDetail';
 import Reset from './pages/Reset';
+import Live from './pages/Live';
+import Board from './pages/Board';
+import LiveList from './pages/admin/LiveList';
+import LiveControl from './pages/admin/LiveControl';
 
 function Protected({ role, children }) {
   const session = getSession();
@@ -36,10 +40,14 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/reset" element={<Reset />} />
         <Route path="/company/:id" element={<Company />} />
+        <Route path="/board/:id" element={<Board />} />
         <Route element={<Layout />}>
           <Route path="/drives" element={<Protected role="student"><Drives /></Protected>} />
           <Route path="/drives/:id" element={<Protected role="student"><DriveDetail /></Protected>} />
           <Route path="/applications" element={<Protected role="student"><Applications /></Protected>} />
+          <Route path="/live" element={<Protected role="student"><Live /></Protected>} />
+          <Route path="/admin/live" element={<Protected role="admin"><LiveList /></Protected>} />
+          <Route path="/admin/live/:id" element={<Protected role="admin"><LiveControl /></Protected>} />
           <Route path="/home" element={<Protected role="student"><Home /></Protected>} />
           <Route path="/profile" element={<Protected role="student"><Profile /></Protected>} />
           <Route path="/admin" element={<Protected role="admin"><AdminDashboard /></Protected>} />

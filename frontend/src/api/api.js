@@ -3,8 +3,9 @@
 // Data lives in localStorage so it survives page reloads; resetData() restores the seed.
 
 import { seedStudents, seedAdmins, seedDrives, seedApplications } from '../mock/data';
+import { extraStudents, liveDrive, liveApplications, liveDay } from '../mock/liveSeed';
 
-const DB_KEY = 'pp-db-v3';
+export const DB_KEY = 'pp-db-v4';
 const SESSION_KEY = 'pp-session';
 const DELAY_MS = 700;            // fake network delay, so waits behave like the real backend
 const REVIEW_AFTER_MS = 4000;    // Applied -> Under review after this long
@@ -23,12 +24,21 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const wait = (ms = DELAY_MS) => new Promise((r) => setTimeout(r, ms));
 
 function seed() {
+  const today = todayIso();
+  const now = Date.now();
+  const drive = liveDrive(today);
+  drive.live = liveDay(today, now);
+  // Candidates already out of the running day have a rejected application.
+  const apps = liveApplications(today, now);
+  for (const c of drive.live.candidates) {
+    if (c.state === 'out') apps.find((a) => a.studentId === c.studentId).status = 'Rejected';
+  }
   return {
-    students: clone(seedStudents),
+    students: [...clone(seedStudents), ...extraStudents()],
     admins: clone(seedAdmins),
-    drives: clone(seedDrives),
-    applications: clone(seedApplications),
-    nextId: { student: 50, application: 50, drive: 50 },
+    drives: [...clone(seedDrives), drive],
+    applications: [...clone(seedApplications), ...apps],
+    nextId: { student: 50, application: 200, drive: 50 },
   };
 }
 
@@ -60,9 +70,12 @@ export function getSession() {
   return raw ? JSON.parse(raw) : null;
 }
 
+// Without "Remember me" the login lives only in this tab, so an officer (remembered) and a
+// student (not remembered) can be logged in side by side in two tabs, e.g. for a drive day demo.
 function startSession(session, remember) {
-  logout();
-  (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
+  sessionStorage.removeItem(SESSION_KEY);
+  if (remember) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
 }
 
@@ -697,6 +710,321 @@ export async function getDashboard() {
     branches,
     upcoming,
   };
+}
+
+// ---------- Drive Day Live ----------
+// On the day of a drive the officer runs rounds (aptitude, technical, HR...) in rooms.
+// Each shortlisted student gets a token and moves through a queue per round:
+//   waiting -> in-room -> cleared (next round's queue) or out.
+// Clearing the last round makes an offer (application status "Selected").
+// The officer screen, the student card and the hall screen all read the same data;
+// other tabs update through the browser's "storage" event (later: server-sent events).
+
+const LIVE_WAIT = 250; // live screens must feel instant
+const shortName = (name) => { const [f, l] = name.split(' '); return l ? `${f} ${l[0]}.` : f; };
+
+function liveDriveOr404(db, driveId) {
+  const d = db.drives.find((x) => x.id === Number(driveId));
+  if (!d) throw new ApiError(404, 'NOT_FOUND', 'Drive not found.');
+  return d;
+}
+
+function requireLive(d) {
+  if (!d.live || d.live.status !== 'live') throw new ApiError(409, 'NOT_LIVE', 'This drive day is not running.');
+  return d.live;
+}
+
+function snapshot(live) {
+  live.undo = JSON.stringify({ candidates: live.candidates, log: live.log });
+}
+
+function logLine(live, text) {
+  live.log.unshift({ at: Date.now(), text });
+  live.log = live.log.slice(0, 30);
+}
+
+// Turns the stored state into what screens need: queues, rooms, counts and wait estimates.
+function liveView(db, d, { publicView = false } = {}) {
+  const live = d.live;
+  if (!live) return { driveId: d.id, company: d.company, role: d.role, status: 'none' };
+  const person = (c) => {
+    const s = db.students.find((x) => x.id === c.studentId) || { name: 'Unknown', roll: '-', branch: '-' };
+    return {
+      studentId: c.studentId, token: c.token, state: c.state, round: c.round, room: c.room,
+      enteredAt: c.enteredAt, calledAt: c.calledAt,
+      name: publicView ? shortName(s.name) : s.name, roll: publicView ? undefined : s.roll, branch: s.branch,
+    };
+  };
+  const rounds = live.rounds.map((r, i) => {
+    const here = live.candidates.filter((c) => c.round === i);
+    const waiting = here.filter((c) => c.state === 'waiting').sort((a, b) => a.enteredAt - b.enteredAt).map(person);
+    const passed = live.candidates.filter((c) => c.history.some((h) => h.round === i && h.result === 'cleared')).length;
+    const failed = live.candidates.filter((c) => c.history.some((h) => h.round === i && h.result === 'out')).length;
+    return {
+      index: i, name: r.name, minutes: r.minutes,
+      rooms: r.rooms.map((room) => {
+        const c = live.candidates.find((x) => x.round === i && x.state === 'in-room' && x.room === room);
+        return { name: room, current: c ? person(c) : null };
+      }),
+      waiting,
+      entered: passed + failed + here.filter((c) => ['waiting', 'in-room'].includes(c.state)).length,
+      cleared: passed,
+      out: failed,
+    };
+  });
+  const count = (st) => live.candidates.filter((c) => c.state === st).length;
+  const done = live.candidates.flatMap((c) => c.history).length;
+  const minutesSoFar = live.startedAt ? Math.max(1, ((live.endedAt || Date.now()) - live.startedAt) / 60000) : 0;
+  return {
+    driveId: d.id, company: d.company, role: d.role, packageLpa: d.packageLpa, location: d.location,
+    status: live.status, date: live.date, startedAt: live.startedAt, endedAt: live.endedAt,
+    announcement: live.announcement, rounds,
+    totals: {
+      candidates: live.candidates.length,
+      active: count('waiting') + count('in-room'),
+      inRoom: count('in-room'),
+      selected: count('selected'),
+      out: count('out'),
+      notReached: count('not-reached'),
+      interviewsPerHour: live.startedAt ? Math.round((done / minutesSoFar) * 60) : 0,
+    },
+    selected: live.candidates.filter((c) => c.state === 'selected').map(person),
+    log: publicView ? [] : live.log.slice(0, 12),
+    canUndo: !publicView && !!live.undo,
+  };
+}
+
+// Cheap check for the sidebar's live dot: is a drive day running that matters to this user?
+export function hasLiveDay() {
+  const session = getSession();
+  if (!session) return false;
+  const db = load();
+  return db.drives.some((d) => d.live && d.live.status === 'live'
+    && (session.role === 'admin' || d.live.candidates.some((c) => c.studentId === session.userId)));
+}
+
+// Officer: every drive that has a day planned or shortlisted students waiting for one.
+export async function getLiveDrivesForAdmin() {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const db = load();
+  return db.drives
+    .map((d) => {
+      const shortlisted = db.applications.filter((a) => a.driveId === d.id && a.status === 'Shortlisted').length;
+      return {
+        id: d.id, company: d.company, role: d.role, shortlisted,
+        status: d.live ? d.live.status : 'none', date: d.live?.date || null,
+        active: d.live ? d.live.candidates.filter((c) => ['waiting', 'in-room'].includes(c.state)).length : 0,
+        selected: d.live ? d.live.candidates.filter((c) => c.state === 'selected').length : 0,
+      };
+    })
+    .filter((d) => d.status !== 'none' || d.shortlisted > 0)
+    .sort((a, b) => ['live', 'planned', 'none', 'ended'].indexOf(a.status) - ['live', 'planned', 'none', 'ended'].indexOf(b.status));
+}
+
+export async function getLiveControl(driveId) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  const view = liveView(db, d);
+  view.shortlisted = db.applications
+    .filter((a) => a.driveId === d.id && a.status === 'Shortlisted')
+    .map((a) => { const s = db.students.find((x) => x.id === a.studentId); return { studentId: s.id, name: s.name, roll: s.roll, branch: s.branch }; });
+  view.plan = d.live ? { date: d.live.date, rounds: d.live.rounds } : null;
+  return view;
+}
+
+// Hall screen: no login, first names and tokens only.
+export async function getLiveBoard(driveId) {
+  await wait(LIVE_WAIT);
+  const db = load();
+  return liveView(db, liveDriveOr404(db, driveId), { publicView: true });
+}
+
+export async function planDay(driveId, { date, rounds }) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const errors = {};
+  if (!date) errors.date = 'Choose the date of the drive day.';
+  if (!rounds || rounds.length === 0) errors.rounds = 'Add at least one round.';
+  (rounds || []).forEach((r, i) => {
+    if (!r.name || !r.name.trim()) errors[`round-${i}`] = 'Give this round a name.';
+    else if (!(Number(r.minutes) >= 1 && Number(r.minutes) <= 120)) errors[`round-${i}`] = 'Minutes per candidate must be 1 to 120.';
+    else if (!r.rooms || r.rooms.length === 0) errors[`round-${i}`] = 'Add at least one room.';
+  });
+  if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION', 'Please fix the plan.', errors);
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  if (d.live && d.live.status !== 'planned') throw new ApiError(409, 'NOT_ALLOWED', 'The day has already started; its plan is locked.');
+  d.live = {
+    date, status: 'planned', candidates: [], announcement: '', startedAt: null, endedAt: null, undo: null, log: [],
+    rounds: rounds.map((r) => ({ name: r.name.trim(), minutes: Number(r.minutes), rooms: r.rooms.map((x) => x.trim()).filter(Boolean) })),
+  };
+  save(db);
+  return liveView(db, d);
+}
+
+export async function startDay(driveId) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  if (!d.live || d.live.status !== 'planned') throw new ApiError(409, 'NOT_ALLOWED', 'Plan the rounds before starting the day.');
+  const apps = db.applications.filter((a) => a.driveId === d.id && a.status === 'Shortlisted');
+  if (apps.length === 0) throw new ApiError(409, 'NO_CANDIDATES', 'No shortlisted students for this drive. Shortlist students first.');
+  const now = Date.now();
+  d.live.candidates = apps.map((a, i) => ({
+    studentId: a.studentId, token: `${d.company[0].toUpperCase()}-${String(i + 1).padStart(3, '0')}`,
+    round: 0, state: 'waiting', room: null, enteredAt: now + i, calledAt: null, history: [],
+  }));
+  d.live.status = 'live';
+  d.live.startedAt = now;
+  logLine(d.live, `Drive day started with ${apps.length} candidates`);
+  save(db);
+  return liveView(db, d);
+}
+
+export async function callNext(driveId, roundIndex, room) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  const live = requireLive(d);
+  const r = live.rounds[roundIndex];
+  if (!r || !r.rooms.includes(room)) throw new ApiError(404, 'NOT_FOUND', 'Room not found in this round.');
+  if (live.candidates.some((c) => c.state === 'in-room' && c.room === room && c.round === roundIndex)) {
+    throw new ApiError(409, 'ROOM_BUSY', `${room} already has a candidate. Mark them cleared or out first.`);
+  }
+  const next = live.candidates.filter((c) => c.round === roundIndex && c.state === 'waiting').sort((a, b) => a.enteredAt - b.enteredAt)[0];
+  if (!next) throw new ApiError(409, 'QUEUE_EMPTY', `Nobody is waiting for ${r.name}.`);
+  snapshot(live);
+  next.state = 'in-room';
+  next.room = room;
+  next.calledAt = Date.now();
+  logLine(live, `${next.token} called to ${room} (${r.name})`);
+  save(db);
+  return liveView(db, d);
+}
+
+export async function markResult(driveId, studentId, result) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  if (!['cleared', 'out'].includes(result)) throw new ApiError(400, 'VALIDATION', 'Result must be cleared or out.');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  const live = requireLive(d);
+  const c = live.candidates.find((x) => x.studentId === Number(studentId));
+  if (!c || c.state !== 'in-room') throw new ApiError(409, 'NOT_IN_ROOM', 'This candidate is not in a room.');
+  snapshot(live);
+  const round = live.rounds[c.round];
+  const app = db.applications.find((a) => a.driveId === d.id && a.studentId === c.studentId);
+  c.history.push({ round: c.round, result, at: Date.now() });
+  c.room = null;
+  c.calledAt = null;
+  if (result === 'out') {
+    c.state = 'out';
+    if (app) app.status = 'Rejected';
+    logLine(live, `${c.token} did not clear ${round.name}`);
+  } else if (c.round === live.rounds.length - 1) {
+    c.state = 'selected';
+    if (app) app.status = 'Selected';
+    logLine(live, `${c.token} cleared every round: offer made`);
+  } else {
+    c.round += 1;
+    c.state = 'waiting';
+    c.enteredAt = Date.now();
+    logLine(live, `${c.token} cleared ${round.name}, now waiting for ${live.rounds[c.round].name}`);
+  }
+  save(db);
+  return liveView(db, d);
+}
+
+export async function undoLast(driveId) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  const live = requireLive(d);
+  if (!live.undo) throw new ApiError(409, 'NOTHING_TO_UNDO', 'Nothing to undo.');
+  const before = JSON.parse(live.undo);
+  // Put application statuses back for anyone whose result is being undone.
+  for (const c of live.candidates) {
+    const old = before.candidates.find((x) => x.studentId === c.studentId);
+    if (old && ['out', 'selected'].includes(c.state) && !['out', 'selected'].includes(old.state)) {
+      const app = db.applications.find((a) => a.driveId === d.id && a.studentId === c.studentId);
+      if (app) app.status = 'Shortlisted';
+    }
+  }
+  live.candidates = before.candidates;
+  live.log = before.log;
+  live.undo = null;
+  logLine(live, 'Last action undone');
+  save(db);
+  return liveView(db, d);
+}
+
+export async function announce(driveId, text) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const t = (text || '').trim();
+  if (t.length > 140) throw new ApiError(400, 'VALIDATION', 'Keep announcements under 140 characters.');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  const live = requireLive(d);
+  live.announcement = t;
+  logLine(live, t ? `Announcement: ${t}` : 'Announcement cleared');
+  save(db);
+  return liveView(db, d);
+}
+
+export async function endDay(driveId) {
+  await wait(LIVE_WAIT);
+  requireSession('admin');
+  const db = load();
+  const d = liveDriveOr404(db, driveId);
+  const live = requireLive(d);
+  if (live.candidates.some((c) => c.state === 'in-room')) {
+    throw new ApiError(409, 'ROOMS_BUSY', 'Some candidates are still in rooms. Record their results first.');
+  }
+  for (const c of live.candidates) if (c.state === 'waiting') c.state = 'not-reached';
+  live.status = 'ended';
+  live.endedAt = Date.now();
+  live.undo = null;
+  logLine(live, 'Drive day ended');
+  save(db);
+  return liveView(db, d);
+}
+
+// Student: my drive days (today's live ones first). Position and wait time are estimates:
+// people ahead of me / rooms running x minutes per candidate.
+export async function getMyLive() {
+  await wait(LIVE_WAIT);
+  const session = requireSession('student');
+  const db = load();
+  return db.drives
+    .filter((d) => d.live && d.live.status !== 'planned' && d.live.candidates.some((c) => c.studentId === session.userId))
+    .map((d) => {
+      const view = liveView(db, d, { publicView: true });
+      const c = d.live.candidates.find((x) => x.studentId === session.userId);
+      const round = d.live.rounds[c.round];
+      let position = null;
+      let etaMinutes = null;
+      if (c.state === 'waiting') {
+        const queue = view.rounds[c.round].waiting;
+        position = queue.findIndex((x) => x.studentId === c.studentId) + 1;
+        etaMinutes = Math.ceil(position / round.rooms.length) * round.minutes;
+      }
+      return {
+        ...view,
+        me: {
+          token: c.token, state: c.state, roundIndex: c.round, roundName: round.name, room: c.room,
+          position, etaMinutes, roomsRunning: round.rooms.length,
+          history: c.history.map((h) => ({ ...h, roundName: d.live.rounds[h.round].name })),
+        },
+      };
+    })
+    .sort((a, b) => (a.status === 'live' ? -1 : 1) - (b.status === 'live' ? -1 : 1));
 }
 
 // ---------- Test support ----------

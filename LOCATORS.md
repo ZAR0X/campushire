@@ -272,11 +272,79 @@ The officer posts drives and sets their criteria, reviews applications, and corr
 
 ---
 
+## Drive Day Live (the USP) — everyone helps here
+Live screens refresh on their own. In tests, wait for the text to change with `WebDriverWait` and `ExpectedConditions.textToBePresentInElementLocated(...)`; never use `Thread.sleep`.
+Two-tab tests: open a second window with `driver.switchTo().newWindow(WindowType.TAB)`, then switch between handles.
+
+### `/admin/live` — Drive days (officer)
+| Element | Locator | Notes |
+|---|---|---|
+| Heading | `By.id("live-heading")` | |
+| "Live now" banner | `By.id("live-now-13")` | also on `/admin` dashboard |
+| Open control room | `By.id("open-control-13")` | |
+| Hall screen button | `By.id("open-board-13")` | **opens a new tab** |
+| Table | `By.id("live-table")`, rows `live-row-<driveId>`, button `live-open-<driveId>` | button text: Plan day / Edit plan / Control room / Summary |
+
+### `/admin/live/<id>` — Control room (officer)
+Room keys are `<round index>-<room name in lowercase with dashes>`, for example `1-room-204`.
+
+| Element | Locator | Notes |
+|---|---|---|
+| Heading, status | `By.id("control-heading")`, `live-status` | status text: Live / Ended |
+| KPIs | `By.id("kpi-active")`, `kpi-in-room`, `kpi-selected`, `kpi-rate` | |
+| Announcement | `By.id("announce-input")`, button `announce-btn` | max 140 characters; empty clears it |
+| Round column | `By.id("round-0")`, `round-1`, `round-2` | |
+| Room card | `By.id("room-1-room-204")` | |
+| Call next | `By.id("call-next-1-room-204")` | only when the room is free; text `Call C-007`; disabled when the queue is empty |
+| Running timer | `By.id("timer-1-room-204")` | mm:ss since the call |
+| Cleared / Out | `By.id("clear-<studentId>")`, `out-<studentId>` | Aarav is student 1 |
+| Queue | `By.id("queue-1")`, items `queue-1-C-003` | oldest first |
+| Undo | `By.id("undo-btn")` | undoes the last call or result; disabled when nothing to undo |
+| End day | `By.id("end-day-btn")` | **JS confirm**; fails with a toast while someone is in a room |
+| Hall screen | `By.id("hall-screen-btn")` | **opens a new tab** |
+| Offers, activity | `By.id("selected-list")`, `activity-log` | |
+| After the day | `By.id("day-funnel")`, bars `funnel-0`… | |
+
+Plan screen (drives with no day yet, for example `/admin/live/1` after shortlisting someone):
+
+| Element | Locator | Notes |
+|---|---|---|
+| Date | `By.id("plan-date")` | error `plan-date-error` |
+| Round fields | `By.id("round-name-0")`, `round-minutes-0`, `round-rooms-0` | rooms comma separated; error `round-0-error` |
+| Add / remove round | `By.id("add-round-btn")`, `remove-round-0` | no rounds gives `plan-rounds-error` |
+| Save plan | `By.id("save-plan-btn")` | |
+| Start day | `By.id("start-day-btn")` | **JS confirm**; needs at least one shortlisted student |
+| Candidates | `By.id("plan-candidates")`; empty `no-candidates` | |
+
+### `/home` and `/live` — Student live card
+| Element | Locator | Notes |
+|---|---|---|
+| Card | `By.id("live-card-13")` | class contains `livecard--called` when it is your turn |
+| Headline | `By.id("live-headline")` | "You're #2 in the queue" / "Go to Room 206 now" / "You cleared every round" |
+| Position, room | `By.id("live-position")`, `live-room` | only while waiting / when called |
+| Detail, token | `By.id("live-detail")`, `live-token` | |
+| Round steps | `By.id("live-step-0")`… | class `step--cleared`, `step--now`, `step--out` |
+| Announcement | `By.id("live-announcement")` | |
+| No drive day | `By.id("no-live")` | `/live` only |
+
+### `/board/<id>` — Hall screen (no login)
+| Element | Locator | Notes |
+|---|---|---|
+| Heading, clock | `By.id("board-heading")`, `board-clock` | |
+| Round | `By.id("board-round-1")` | |
+| Up next | `By.id("board-next-1")` | tokens only |
+| Announcement | `By.id("board-announcement")` | |
+| Counts | `By.id("board-active")`, `board-selected` | |
+| Ended | `By.id("board-ended")` | |
+
+---
+
 ## Shared (every page after login)
 | Element | Locator |
 |---|---|
-| Student nav | `By.id("nav-home-link")`, `nav-drives`, `nav-applications`, `nav-profile` |
-| Officer nav | `By.id("nav-admin")` (Dashboard), `nav-admin-drives`, `nav-admin-applications`, `nav-admin-students` |
+| Student nav | `By.id("nav-home-link")`, `nav-live`, `nav-drives`, `nav-applications`, `nav-profile` |
+| Officer nav | `By.id("nav-admin")` (Dashboard), `nav-admin-live`, `nav-admin-drives`, `nav-admin-applications`, `nav-admin-students` |
+| Live dot | `By.id("nav-live-dot")` / `nav-admin-live-dot` | present only while a drive day is running |
 | Logged-in name | `By.id("nav-user-name")` |
 | Log out | `By.id("logout-btn")` |
 | Footer | `By.id("page-footer")` |

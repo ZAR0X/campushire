@@ -37,8 +37,8 @@ export default function Login() {
       <section className="login__brand" aria-labelledby="login-heading">
         <Brand />
         <div className="login__pitch">
-          <h1 className="login__title" id="login-heading">Every campus drive.<br /><em>One place.</em></h1>
-          <p className="login__lead">Placement season 2026–27</p>
+          <h1 className="login__title" id="login-heading">Drive day,<br /><em>without the chaos.</em></h1>
+          <p className="login__lead">Live rounds, queues and rooms for every campus drive.</p>
         </div>
       </section>
 

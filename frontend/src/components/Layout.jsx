@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { getSession, logout } from '../api/api';
+import { getSession, hasLiveDay, logout } from '../api/api';
 
 export function Brand() {
   return <span className="brand">Campus<span>Hire</span></span>;
@@ -13,6 +13,7 @@ const ICONS = {
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   students: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6',
+  live: 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
   logout: 'M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 8l-4 4 4 4M6 12h10',
 };
 
@@ -25,11 +26,12 @@ function Icon({ name }) {
   );
 }
 
-function Item({ to, id, icon, end, children }) {
+function Item({ to, id, icon, end, dot, children }) {
   return (
     <NavLink to={to} end={end} id={id} className="nav__link">
       <Icon name={icon} />
       <span>{children}</span>
+      {dot && <span className="nav__dot" id={`${id}-dot`} title="Live now" />}
     </NavLink>
   );
 }
@@ -38,6 +40,7 @@ export default function Layout() {
   const session = getSession();
   const navigate = useNavigate();
   const isAdmin = session?.role === 'admin';
+  const liveNow = hasLiveDay();
   const initials = (session?.name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('');
 
   const onLogout = () => {
@@ -59,6 +62,7 @@ export default function Layout() {
           {session?.role === 'student' && (
             <>
               <Item to="/home" id="nav-home-link" icon="home">Home</Item>
+              <Item to="/live" id="nav-live" icon="live" dot={liveNow}>Drive day</Item>
               <Item to="/drives" id="nav-drives" icon="drives">Drives</Item>
               <Item to="/applications" id="nav-applications" icon="applications">My applications</Item>
               <Item to="/profile" id="nav-profile" icon="profile">Profile</Item>
@@ -67,6 +71,7 @@ export default function Layout() {
           {isAdmin && (
             <>
               <Item to="/admin" end id="nav-admin" icon="dashboard">Dashboard</Item>
+              <Item to="/admin/live" id="nav-admin-live" icon="live" dot={liveNow}>Drive day</Item>
               <Item to="/admin/drives" id="nav-admin-drives" icon="drives">Drives</Item>
               <Item to="/admin/applications" id="nav-admin-applications" icon="applications">Applications</Item>
               <Item to="/admin/students" id="nav-admin-students" icon="students">Students</Item>
