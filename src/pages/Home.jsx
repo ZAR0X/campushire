@@ -18,16 +18,24 @@ export default function Home() {
 
   return (
     <main className="page">
-      <span className="eyebrow">{student.roll} · {student.branch}</span>
-      <h1 className="display" id="home-heading">Hi, <em>{student.name.split(' ')[0]}</em></h1>
-      <p className="lead">
-        {student.currentOfferLpa != null
-          ? `You have accepted an offer of ${student.currentOfferLpa} LPA. You can still apply to drives that pay 1.5× more.`
-          : 'Here is where your placement stands today.'}
-      </p>
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">{student.roll} · {student.branch}</span>
+          <h1 className="display" id="home-heading">Hi, <em>{student.name.split(' ')[0]}</em></h1>
+          <p className="lead">
+            {student.currentOfferLpa != null
+              ? `You have accepted an offer of ${student.currentOfferLpa} LPA. You can still apply to drives that pay 1.5× more.`
+              : 'Here is where your placement stands today.'}
+          </p>
+        </div>
+        <div className="row">
+          <Link to="/applications" id="home-applications-btn" className="btn-ghost">My applications</Link>
+          <Link to="/drives" id="home-browse-btn" className="btn">Browse all drives</Link>
+        </div>
+      </div>
 
       {pendingOffers.length > 0 && (
-        <div className="notice notice--ok offer-banner" id="offer-banner" style={{ marginTop: '1.5rem' }}>
+        <div className="notice notice--ok offer-banner" id="offer-banner" style={{ marginTop: 20 }}>
           <b>You have {pendingOffers.length === 1 ? 'an offer' : `${pendingOffers.length} offers`} waiting:</b>{' '}
           {pendingOffers.map((o) => `${o.company} (${o.packageLpa} LPA)`).join(', ')}.{' '}
           <Link to="/applications" id="offer-banner-link"><b>Accept or decline →</b></Link>
@@ -41,7 +49,7 @@ export default function Home() {
         <div className="panel stat"><dt>Drives you can apply to</dt><dd id="home-eligible">{counts.eligibleDrives}</dd></div>
       </dl>
 
-      <div className="grid-2" style={{ marginTop: '1.25rem', alignItems: 'start' }}>
+      <div className="grid-2" style={{ marginTop: 16 }}>
         <section className="panel section" style={{ marginTop: 0 }} id="next-interview">
           <h2 className="h2">Next interview</h2>
           {nextInterview ? (
@@ -73,10 +81,6 @@ export default function Home() {
         </section>
       </div>
 
-      <div className="row" style={{ marginTop: '1.5rem' }}>
-        <Link to="/drives" id="home-browse-btn" className="btn">Browse all drives</Link>
-        <Link to="/applications" id="home-applications-btn" className="btn-ghost">My applications</Link>
-      </div>
     </main>
   );
 }

@@ -8,10 +8,10 @@ function jdDocument(drive) {
   const li = (items) => items.map((x) => `<li>${x}</li>`).join('');
   return `<!doctype html><html><head><style>
     body{font-family:"General Sans",Helvetica,Arial,sans-serif;color:#161614;margin:0;padding:20px 22px;line-height:1.5;background:#fff}
-    h1{font-family:"Instrument Serif",serif;font-weight:400;font-size:28px;margin:0 0 4px}
-    h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#57534b;margin:18px 0 6px}
+    h1{font-size:20px;font-weight:600;margin:0 0 2px}
+    h2{font-size:13px;font-weight:600;color:#161614;margin:18px 0 6px}
     ul{margin:0;padding-left:18px} .tag{display:inline-block;padding:2px 10px;border-radius:99px;background:rgba(255,89,0,.12);margin:0 6px 6px 0;font-size:14px}
-    label{display:flex;gap:8px;align-items:center;margin-top:18px;padding:12px;border-radius:12px;background:#f8f6f1;font-weight:600;cursor:pointer}
+    label{display:flex;gap:8px;align-items:center;margin-top:18px;padding:12px;border-radius:8px;border:1px solid #e7e2d8;background:#fff8f3;font-weight:500;cursor:pointer}
     input{accent-color:#ff5900;width:16px;height:16px}
   </style></head><body>
     <h1 id="jd-title">${drive.role}</h1>
