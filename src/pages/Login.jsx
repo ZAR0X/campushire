@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { login, resetData } from '../api/api';
+import { login } from '../api/api';
 import { Brand } from '../components/Layout';
 
 export default function Login() {
@@ -31,61 +31,15 @@ export default function Login() {
     }
   };
 
-  const onReset = () => {
-    resetData();
-    setNotice('Demo data was reset.');
-    setError('');
-  };
 
   return (
     <main className="login">
       <section className="login__brand" aria-labelledby="login-heading">
         <Brand />
         <div className="login__pitch">
-          <h1 className="login__title" id="login-heading">Your next offer starts with one click.</h1>
-          <p className="login__lead">Every campus drive in one place. Know you are eligible before you apply, then follow each application to the offer.</p>
+          <h1 className="login__title" id="login-heading">Every campus drive.<br /><em>One place.</em></h1>
+          <p className="login__lead">Placement season 2026–27</p>
         </div>
-
-        {/* A static preview of the product: what a student sees on a drive and on their applications. */}
-        <div className="preview" aria-hidden="true">
-          <div className="preview__card">
-            <div className="preview__head">
-              <div>
-                <b>HCLTech</b>
-                <span>Graduate Engineer Trainee · Noida</span>
-              </div>
-              <span className="badge badge--ok">Eligible</span>
-            </div>
-            <ul className="preview__checks">
-              <li><span>CGPA 8.20, minimum 6.5</span><i>✓</i></li>
-              <li><span>No active backlogs</span><i>✓</i></li>
-              <li><span>CSE is an eligible branch</span><i>✓</i></li>
-              <li><span>No interview on 20 Jan yet</span><i>✓</i></li>
-            </ul>
-            <div className="preview__foot">
-              <span>4.5 LPA · closes 20 Jan</span>
-              <span className="preview__btn">Apply</span>
-            </div>
-          </div>
-
-          <div className="preview__card preview__card--track">
-            <div className="preview__head">
-              <div>
-                <b>Infosys</b>
-                <span>Systems Engineer</span>
-              </div>
-              <span className="badge badge--Shortlisted">Shortlisted</span>
-            </div>
-            <ol className="track">
-              <li className="is-done">Applied</li>
-              <li className="is-done">Under review</li>
-              <li className="is-now">Shortlisted</li>
-              <li>Offer</li>
-            </ol>
-          </div>
-        </div>
-
-        <p className="login__season">Placement season 2026–27</p>
       </section>
 
       <section className="login__panel">
@@ -124,11 +78,6 @@ export default function Login() {
           <p className="login__register">
             New student? <Link to="/register" id="register-link">Create an account</Link>
           </p>
-        </div>
-
-        <div className="login__demo">
-          <span>Testing? Restore the sample students, drives and applications.</span>
-          <button type="button" id="reset-data-btn" className="btn-ghost btn-ghost--sm" onClick={onReset}>Reset demo data</button>
         </div>
       </section>
     </main>

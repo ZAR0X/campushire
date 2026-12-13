@@ -60,7 +60,7 @@ A student can withdraw while the status is Applied, Under review or Shortlisted.
 "Remember me" ticked keeps you logged in after the browser closes (localStorage). Unticked, the login ends when the tab closes (sessionStorage).
 
 ## Reset data between tests
-Open `http://localhost:5173/reset`, or click **Reset demo data** on the login page.
+Open `http://localhost:5173/reset`.
 Data is stored in the browser's localStorage, so one test's apply or withdraw changes the next test unless you reset.
 
 ## Rules the app checks (good test cases)

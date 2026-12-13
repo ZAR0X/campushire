@@ -26,7 +26,7 @@ Topics: WebDriver basics, locators, `sendKeys`, `click`, `clear`, checkbox, radi
 | Error message | `By.id("login-error")` | appears after about 1 second |
 | Success notice | `By.id("login-notice")` | after reset or registration |
 | Create account link | `By.linkText("Create an account")` or `By.id("register-link")` | |
-| Reset demo data | `By.id("reset-data-btn")` | |
+| Reset demo data | open `http://localhost:5173/reset` | restores the sample data and logs out |
 
 ### `/register`
 | Element | Locator | Notes |
