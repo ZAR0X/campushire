@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusHire backend map</title>
+<meta name="claude:search" content="A study guide for building the backend of a campus placement portal. It lists every noun (thing the app stores) and every verb (action) with the page where you can try it and a checkbox to tick it off, then shows an entity-relationship diagram of the whole database and a database requirements brief mapped to the HCL SQL and Database module. Also called a domain model, ER diagram or data dictionary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--muted:light-dark(#5d6170,#a3a7b8);--line:light-dark(#e3e5ea,#262838);--soft:light-dark(#f4f5f8,#161827);--acc:light-dark(#1d2bd8,#8f9bff);--acc-soft:light-dark(#eceefd,#1b1f45);--ok:light-dark(#1a7f45,#5fd394);--warn:light-dark(#a35400,#f5b45c);--card:light-dark(#ffffff,#121423)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}
+h3{font-size:21px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--acc)}
+code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--soft)}
+.lede{font-size:18px;color:var(--muted);max-width:66ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover{border-color:var(--acc);color:var(--acc)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.steps{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+.steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:80ch}
+svg text{font-family:Inter,system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted);margin:6px 0 14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.t-table{color:var(--acc)}.t-attr{color:var(--warn)}.t-derived{color:var(--muted)}.t-none{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+.scroll{overflow-x:auto}
+.who{font-family:Spectral,Georgia,serif;font-size:22px;margin:30px 0 4px}
+.prog{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 12px}
+.bar{flex:1 1 220px;height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);cursor:pointer;margin:2px 0 0}
+label.ck{display:grid;place-items:center;width:44px;height:44px;margin:-10px -6px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-size:14px;padding:10px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+tr.done td:not(:first-child){color:var(--muted)}
+.er-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h4{font:600 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 6px}
+.card .u{font-size:13px;color:var(--acc);font-weight:600;margin-bottom:6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0;font-size:15px}
+.note{border-left:4px solid var(--warn);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:90ch}
+.concepts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:10px}
+.concepts div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);font-size:15px}
+.concepts b{display:block;margin-bottom:2px}
+footer{font-size:14px;color:var(--muted)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-size:12px;color:var(--muted);font-weight:600}.stack td:empty{display:none}label.ck{margin:0;width:auto;height:auto;place-items:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#start">How to use this</a>
+  <a href="#nouns">Nouns</a>
+  <a href="#verbs">Verbs</a>
+  <a href="#er">ER diagram</a>
+  <a href="#database">Database brief</a>
+</nav>
+
+<section class="band" id="start">
+  <div class="wrap hero">
+    <div>
+      <h1>CampusHire backend map</h1>
+      <p class="lede" style="margin-top:14px">Every backend starts the same way: list the <b>things</b> the app remembers and the <b>actions</b> people take. Nouns become database tables; verbs become endpoints. This page lists all of them for CampusHire, so you can check each one in the running frontend yourself.</p>
+      <ol class="steps">
+        <li><b>1</b><span>Start the frontend: <code>npm run dev</code> in <code>frontend/</code>, open <code>localhost:5173</code>.</span></li>
+        <li><b>2</b><span>Read the <a href="#nouns">nouns</a>. Notice which ones become tables and which don't.</span></li>
+        <li><b>3</b><span>Go down the <a href="#verbs">verbs</a>, do each one in the app, and tick it. Your ticks stay in this browser.</span></li>
+        <li><b>4</b><span>Study the <a href="#er">ER diagram</a>: every noun and verb lands in one of its tables.</span></li>
+      </ol>
+    </div>
+    <figure>
+      <svg viewBox="0 0 560 360" role="img" aria-label="A verb such as Apply travels from a frontend page through an endpoint, a controller, a service and a repository, and ends as a row in the applications table." style="width:100%;height:auto">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs>
+        <g font-size="13" fill="currentColor">
+          <rect x="10" y="20" width="200" height="66" rx="10" fill="var(--acc-soft)" stroke="var(--acc)"/>
+          <text x="24" y="46" font-weight="700">Page: /drives/1</text>
+          <text x="24" y="68" fill="var(--muted)">Aarav clicks “Apply”</text>
+          <line x1="210" y1="53" x2="268" y2="53" stroke="var(--acc)" stroke-width="2" marker-end="url(#ah)"/>
+          <text x="216" y="44" font-size="11" fill="var(--muted)">verb</text>
+          <rect x="272" y="20" width="278" height="66" rx="10" fill="var(--card)" stroke="var(--line)"/>
+          <text x="286" y="46" font-weight="700">POST /api/drives/1/applications</text>
+          <text x="286" y="68" fill="var(--muted)">endpoint (the verb, as a URL)</text>
+          <line x1="411" y1="86" x2="411" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#ah)"/>
+          <rect x="272" y="122" width="278" height="40" rx="8" fill="var(--card)" stroke="var(--line)"/>
+          <text x="286" y="147"><tspan font-weight="700">Controller</tspan><tspan fill="var(--muted)">  reads the JSON</tspan></text>
+          <line x1="411" y1="162" x2="411" y2="182" stroke="var(--acc)" stroke-width="2" marker-end="url(#ah)"/>
+          <rect x="272" y="186" width="278" height="40" rx="8" fill="var(--card)" stroke="var(--line)"/>
+          <text x="286" y="211"><tspan font-weight="700">Service</tspan><tspan fill="var(--muted)">  checks CGPA, slot clash…</tspan></text>
+          <line x1="411" y1="226" x2="411" y2="246" stroke="var(--acc)" stroke-width="2" marker-end="url(#ah)"/>
+          <rect x="272" y="250" width="278" height="40" rx="8" fill="var(--card)" stroke="var(--line)"/>
+          <text x="286" y="275"><tspan font-weight="700">Repository</tspan><tspan fill="var(--muted)">  saves the row</tspan></text>
+          <line x1="411" y1="290" x2="411" y2="306" stroke="var(--acc)" stroke-width="2" marker-end="url(#ah)"/>
+          <rect x="10" y="140" width="200" height="150" rx="10" fill="var(--card)" stroke="var(--line)"/>
+          <text x="24" y="166" font-weight="700">Nouns → tables</text>
+          <text x="24" y="192" fill="var(--muted)">Student → students</text>
+          <text x="24" y="214" fill="var(--muted)">Drive → drives</text>
+          <text x="24" y="236" fill="var(--muted)">Application → applications</text>
+          <text x="24" y="258" fill="var(--muted)">Offer → just a status</text>
+          <rect x="230" y="310" width="320" height="42" rx="8" fill="var(--acc)"/>
+          <text x="246" y="336" fill="#fff" font-weight="700">MySQL: new row in applications</text>
+        </g>
+      </svg>
+      <figcaption>One verb, end to end. Every verb below follows this same path; only the table it writes to changes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" id="nouns">
+  <div class="wrap">
+    <h2>Nouns: 27 things the app knows about</h2>
+    <p>Not every noun becomes a table. Some are a column of another table, some are calculated when asked, and some are never stored. Deciding which is which is the first design skill.</p>
+    <div class="legend"><span><span class="tag t-table">table</span> gets its own table</span><span><span class="tag t-attr">column</span> stored inside another table</span><span><span class="tag t-derived">derived</span> calculated, not stored</span><span><span class="tag t-none">not stored</span> lives in the browser</span></div>
+    <div class="scroll"><table class="stack" id="nounTable">
+      <thead><tr><th>Noun</th><th>What it is</th><th>See it at</th><th>Becomes</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="verbs">
+  <div class="wrap">
+    <h2>Verbs: 39 actions to try in the app</h2>
+    <p>Each verb is one thing a person (or the system) does. Do each one in the frontend and tick it. The last column says which tables the real backend will read or change, so you can follow it on the ER diagram.</p>
+    <div class="prog"><div class="bar" aria-hidden="true"><i id="barFill"></i></div><span id="progText">0 of 39 tried</span><button id="clearBtn" type="button">Clear ticks</button></div>
+    <p style="font-size:14px;color:var(--muted)">Passwords: students <code>Test@1234</code>, officer <code>admin@placement.test</code> / <code>Admin@1234</code>. Open <code>/reset</code> if the demo data gets messy.</p>
+    <div id="verbGroups"></div>
+  </div>
+</section>
+
+<section class="band alt" id="er">
+  <div class="wrap">
+    <h2>ER diagram: 18 tables, one database</h2>
+    <p>Each box is a table: its name, then its columns. <b>PK</b> is the primary key (identifies a row), <b>FK</b> a foreign key (points at a row in another table), <b>UQ</b> must be unique. Each line joins a foreign key to the key it points at; <b>N</b> and <b>1</b> show how many rows sit on each end.</p>
+    <div class="er-box scroll"><svg id="er-svg" viewBox="0 0 1570 910" role="img" aria-label="Entity-relationship diagram of the CampusHire database: users and students, branches and job roles, companies and drives with their slots and job description items, applications with a status log, and the Drive Day Live tables drive_days, rounds, rooms, candidates, round_results and live_log." style="width:100%;min-width:1100px;height:auto"></svg></div>
+    <figcaption>Scroll sideways on a small screen. Junction tables <code>student_job_roles</code> and <code>drive_branches</code> turn many-to-many relationships into two one-to-many ones. The Drive Day Live tables are grouped on the right.</figcaption>
+
+    <h3>DBMS ideas you can point at in this diagram</h3>
+    <div class="concepts" id="concepts"></div>
+  </div>
+</section>
+
+<section class="band" id="database">
+  <div class="wrap">
+    <h2>Database brief for Vishal</h2>
+    <p>What the database must provide, grouped by the HCL training syllabus, Module 4: SQL &amp; Database. No SQL here: writing it is Vishal’s part. The backend team builds the Java side against these same table and column names.</p>
+    <div class="note"><b>Decide first: who creates the tables?</b> Right now the backend lets Hibernate create tables from Java classes (<code>ddl-auto=update</code>). If Vishal writes the schema in SQL, switch the backend to <code>ddl-auto=validate</code> so Java only checks that the tables match. Agree on one owner before anyone writes a table, and use the names in the ER diagram exactly.</div>
+    <div class="note"><b>Decide second: Java or database for each rule?</b> Rules such as “no two interviews on the same date” can live in the Java service or in a trigger. Pick one place per rule. If both enforce it, error messages and behaviour drift apart.</div>
+    <div class="cards" id="dbCards"></div>
+  </div>
+</section>
+
+<footer class="band alt"><div class="wrap">
+  <p>Sources: the frontend mock API (<code>frontend/src/api/api.js</code>), its seed data (<code>frontend/src/mock/</code>), <code>docs/API.md</code> and the HCL training syllabus, Module 4: SQL &amp; Database. The table design is a proposal for the team to review, not yet code.</p>
+</div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- nouns ---------- */
+const nouns = [
+  ['User account','Anyone who can log in: email, password, role.','/login','table','users'],
+  ['Student','A user with academic details: roll number, branch, CGPA, backlogs.','/profile, /admin/students','table','students'],
+  ['Placement officer','A user who runs drives. No extra details beyond the account.','/admin','attr','users.role = OFFICER'],
+  ['Branch','CSE, IT, ECE, EEE, MECH, CIVIL.','Register form, drive filters','table','branches'],
+  ['Job role category','Developer, QA / Testing, Data Analyst, DevOps, Support.','Profile roles, drive form','table','job_roles'],
+  ['Preferred roles','The job roles a student wants (several per student).','/profile','table','student_job_roles'],
+  ['Company','The recruiter: name and about text.','/company/1 (opens from a drive)','table','companies'],
+  ['Drive','One company hiring for one role: package, deadline, location.','/drives, /admin/drives','table','drives'],
+  ['Eligibility criteria','Minimum CGPA, eligible branches, deadline of a drive.','/drives/1 (checks panel)','attr','drives.min_cgpa, drive_branches'],
+  ['Eligible branches','The branches allowed to apply to a drive.','/admin/drives/new','table','drive_branches'],
+  ['CTC breakdown','Base + bonus + other that add up to the package.','/drives/1','attr','drives.ctc_base, ctc_bonus'],
+  ['Interview slot','A date the student can pick for the interview.','Apply dialog on /drives/1','table','interview_slots'],
+  ['Job description','Responsibilities and skills, one line each.','/drives/1, /company/1','table','drive_jd_items'],
+  ['Application','A student applying to a drive, with the chosen interview date.','/applications, /admin/applications','table','applications'],
+  ['Application status','Applied → Under review → Shortlisted / Rejected → Selected → Offer accepted / declined, or Withdrawn.','/applications','attr','applications.status'],
+  ['Offer','Not a separate thing: an application whose status is Selected.','/home “Offers waiting”','attr','applications.status = SELECTED'],
+  ['Preference rank','The order a student ranks their applications in.','/applications','attr','applications.preference_rank'],
+  ['Resume','The PDF file name a student uploads.','/profile, apply dialog','attr','students.resume_file, applications.resume_file'],
+  ['Status history','Who changed an application’s status, and when.','Not shown yet (proposed)','table','application_status_log'],
+  ['Drive day','The interview day of one drive: planned, live or ended.','/admin/live','table','drive_days'],
+  ['Round','Aptitude, Technical, HR… with minutes per candidate.','/admin/live/13','table','rounds'],
+  ['Room','Where a round happens: Lab 1, Room 204…','/admin/live/13, /board/13','table','rooms'],
+  ['Candidate and token','A shortlisted student on the day, with a token like C-007.','/live, /board/13','table','candidates'],
+  ['Round result','Cleared or out, per candidate per round.','/live (your history)','table','round_results'],
+  ['Activity log and announcement','What happened on the day; the message on the hall screen.','/admin/live/13, /board/13','table','live_log, drive_days.announcement'],
+  ['Queue, counts, dashboard figures, “eligible”','Who is next, how many applied, placement %, whether you qualify.','/admin, /drives','derived','calculated by queries'],
+];
+const kind = {table:['table','t-table'],attr:['column','t-attr'],derived:['derived','t-derived'],none:['not stored','t-none']};
+document.querySelector('#nounTable tbody').innerHTML = nouns.map(([n,w,s,k,t]) =>
+  `<tr><td><b>${esc(n)}</b></td><td>${esc(w)}</td><td><code>${esc(s)}</code></td><td><span class="tag ${kind[k][1]}">${kind[k][0]}</span><br><code>${esc(t)}</code></td></tr>`).join('')
+  + `<tr><td><b>Login session</b></td><td>Who is logged in right now (a JWT token).</td><td><code>Remember me</code> on /login</td><td><span class="tag t-none">not stored</span><br><code>browser storage</code></td></tr>`;
+
+/* ---------- verbs ---------- */
+const verbs = [
+ ['Anyone', [
+  ['v01','Register','/register','Fill the form; try roll “22CSE45” to see the format error.','users, students, student_job_roles'],
+  ['v02','Log in','/login','Log in as aarav@student.test.','users'],
+  ['v03','Log out','sidebar','Log out; nothing changes in the database.','none'],
+  ['v04','View a company profile','/company/1','Open any drive and click the company name.','companies, drives, drive_jd_items'],
+  ['v05','Watch the hall screen','/board/13','Open it without logging in: first names and tokens only.','drive_days, rounds, rooms, candidates'],
+ ]],
+ ['Student', [
+  ['v06','See my home summary','/home','Log in as Aarav: offers, next interview, drives closing soon.','applications, drives, students'],
+  ['v07','Browse, filter and sort drives','/drives','Search “zoho”, filter by branch, tick “eligible only”, sort by package.','drives, drive_branches, companies'],
+  ['v08','Check my eligibility for a drive','/drives/3','Log in as diya@student.test and open Zoho (CGPA 7.5, CSE and IT only): see the failed rules.','drives, students, drive_branches'],
+  ['v09','Apply with an interview date','/drives/1','As Aarav, apply to HCLTech on 2027-01-08: refused, he already has Infosys that day.','applications, interview_slots'],
+  ['v10','See my applications','/applications','Watch a new one move from Applied to Under review.','applications, drives'],
+  ['v11','Withdraw with a reason','/applications','Withdraw from Capgemini, then try to apply again: refused.','applications'],
+  ['v12','Rank my preferences','/applications','Reorder your applications and save.','applications.preference_rank'],
+  ['v13','Accept an offer','/applications','Log in as sara@student.test and accept Mu Sigma. Watch other rows change too.','applications, students'],
+  ['v14','Decline an offer','/applications','Reset, log in as Sara again, decline instead.','applications'],
+  ['v15','Edit my profile','/profile','Change phone, roles, upload a non-PDF resume: refused.','students, student_job_roles'],
+  ['v16','Change my password','/profile','Try a wrong current password, then a valid change.','users'],
+  ['v17','Follow my drive day','/live','As Aarav: token, place in queue, estimated wait, room.','candidates, rounds, rooms'],
+ ]],
+ ['Placement officer', [
+  ['v18','View the dashboard','/admin','Open drives, placed students, highest and average offer, branch %.','drives, applications, students'],
+  ['v19','List and search drives','/admin/drives','Search, filter open or closed.','drives, applications'],
+  ['v20','Create a drive','/admin/drives/new','Create one; then try the same company and role again: refused.','companies, drives, drive_branches, interview_slots, drive_jd_items'],
+  ['v21','Edit a drive’s criteria','/admin/drives/1/edit','Change the minimum CGPA and save.','drives and its child tables'],
+  ['v22','Close or reopen a drive','/admin/drives','Close one, then check students cannot apply.','drives.closed_by_officer'],
+  ['v23','Delete a drive','/admin/drives','Delete HCLTech: refused, it has applications.','drives'],
+  ['v24','View one drive','/admin/drives/1','See applicants and eligible students who have not applied.','applications, students, drives'],
+  ['v25','List all applications','/admin/applications','Filter by drive and by status.','applications, students, drives'],
+  ['v26','Shortlist, reject or make an offer','/admin/applications','Tick several rows and change status together.','applications, application_status_log'],
+  ['v27','List students','/admin/students','Filter by branch, placed or unplaced.','students, applications'],
+  ['v28','View one student','/admin/students/1','Their applications and the drives they qualify for.','students, applications, drives'],
+  ['v29','Correct CGPA or backlogs','/admin/students/1','Change Aarav’s CGPA, then check his eligibility changed.','students'],
+  ['v30','List drive days','/admin/live','Drives with a day planned or students shortlisted.','drive_days, applications'],
+  ['v31','Plan a drive day','/admin/live','Pick a drive with shortlisted students; add rounds with minutes and rooms.','drive_days, rounds, rooms'],
+  ['v32','Start the day','/admin/live','Every shortlisted student gets a token.','drive_days, candidates'],
+  ['v33','Call the next candidate','/admin/live/13','Click a free room: the first in the queue goes in.','candidates, live_log'],
+  ['v34','Mark cleared or out','/admin/live/13','Clear the last round: the application becomes Selected.','candidates, round_results, applications'],
+  ['v35','Undo the last action','/admin/live/13','Mark someone out by mistake, then undo.','candidates, round_results, applications'],
+  ['v36','Send an announcement','/admin/live/13','Type a message: it shows on /board/13 within a second.','drive_days.announcement, live_log'],
+  ['v37','End the day','/admin/live/13','Refused while someone is in a room; waiting students become “not reached”.','drive_days, candidates'],
+ ]],
+ ['System', [
+  ['v38','Move Applied to Under review','/applications','Apply, wait about 4 seconds, refresh: a scheduled job on the backend.','applications'],
+  ['v39','Reset demo data','/reset','Restores every seed row (development only).','all tables'],
+ ]],
+];
+const total = verbs.reduce((n,[,l]) => n + l.length, 0);
+let done = {};
+try { done = JSON.parse(localStorage.getItem('ch-verbs') || '{}') || {}; } catch (e) { done = {}; }
+document.getElementById('verbGroups').innerHTML = verbs.map(([who,list]) =>
+  `<p class="who">${esc(who)}</p><div class="scroll"><table class="stack"><thead><tr><th style="width:48px">Tried</th><th>Verb</th><th>Page</th><th>Try this</th><th>Tables</th></tr></thead><tbody>` +
+  list.map(([id,v,p,t,d]) => `<tr id="r-${id}"><td><label class="ck"><input type="checkbox" id="${id}" aria-label="Tried: ${esc(v)}"></label></td><td><b>${esc(v)}</b></td><td><code>${esc(p)}</code></td><td>${esc(t)}</td><td><code>${esc(d)}</code></td></tr>`).join('') +
+  `</tbody></table></div>`).join('');
+const sync = () => {
+  let n = 0;
+  for (const [,list] of verbs) for (const [id] of list) {
+    const on = !!done[id]; document.getElementById(id).checked = on;
+    document.getElementById('r-' + id).classList.toggle('done', on); if (on) n++;
+  }
+  document.getElementById('barFill').style.width = (n / total * 100) + '%';
+  document.getElementById('progText').textContent = `${n} of ${total} tried`;
+};
+const save = () => { try { localStorage.setItem('ch-verbs', JSON.stringify(done)); } catch (e) {} };
+document.getElementById('verbGroups').addEventListener('change', e => {
+  if (e.target.type !== 'checkbox') return;
+  done[e.target.id] = e.target.checked; save(); sync();
+});
+document.getElementById('clearBtn').addEventListener('click', () => { done = {}; save(); sync(); });
+sync();
+
+/* ---------- ER diagram ---------- */
+const W = 230, HH = 30, RH = 19, X = [20, 340, 660, 980, 1300];
+const E = {
+  users:{c:0,y:20,f:[['id','PK'],['email','UQ'],['password_hash'],['name'],['role'],['created_at']]},
+  students:{c:0,y:230,f:[['user_id','PK FK'],['roll_no','UQ'],['phone'],['branch_code','FK'],['cgpa'],['active_backlogs'],['gender'],['resume_file'],['current_offer_lpa']]},
+  student_job_roles:{c:0,y:500,f:[['student_id','PK FK'],['job_role_id','PK FK']]},
+  branches:{c:1,y:20,f:[['code','PK'],['name']]},
+  drive_branches:{c:1,y:150,f:[['drive_id','PK FK'],['branch_code','PK FK']]},
+  job_roles:{c:1,y:280,f:[['id','PK'],['name','UQ']]},
+  applications:{c:1,y:420,f:[['id','PK'],['student_id','FK'],['drive_id','FK'],['slot_id','FK'],['status'],['applied_at'],['resume_file'],['withdraw_reason'],['preference_rank']]},
+  application_status_log:{c:1,y:690,f:[['id','PK'],['application_id','FK'],['old_status'],['new_status'],['changed_by','FK'],['changed_at']]},
+  companies:{c:2,y:20,f:[['id','PK'],['name','UQ'],['about']]},
+  drives:{c:2,y:170,f:[['id','PK'],['company_id','FK'],['job_title'],['job_role_id','FK'],['type'],['package_lpa'],['ctc_base'],['ctc_bonus'],['min_cgpa'],['location'],['deadline'],['closed_by_officer'],['created_at']]},
+  interview_slots:{c:2,y:500,f:[['id','PK'],['drive_id','FK'],['slot_date']]},
+  drive_jd_items:{c:2,y:640,f:[['id','PK'],['drive_id','FK'],['kind'],['text'],['position']]},
+  drive_days:{c:3,y:180,f:[['drive_id','PK FK'],['day_date'],['status'],['announcement'],['started_at'],['ended_at']]},
+  rounds:{c:3,y:390,f:[['id','PK'],['drive_day_id','FK'],['seq'],['name'],['minutes_per_candidate']]},
+  rooms:{c:3,y:580,f:[['id','PK'],['round_id','FK'],['name']]},
+  candidates:{c:4,y:180,f:[['id','PK'],['drive_day_id','FK'],['application_id','FK UQ'],['token'],['state'],['current_round_id','FK'],['room_id','FK'],['entered_at'],['called_at']]},
+  round_results:{c:4,y:450,f:[['id','PK'],['candidate_id','FK'],['round_id','FK'],['result'],['decided_at']]},
+  live_log:{c:4,y:640,f:[['id','PK'],['drive_day_id','FK'],['logged_at'],['message']]},
+};
+for (const k in E) { const e = E[k]; e.x = X[e.c]; e.h = HH + e.f.length * RH + 8; }
+const rowY = (t, col) => { const e = E[t]; const i = e.f.findIndex(f => f[0] === col); return e.y + HH + i * RH + RH / 2 + 4; };
+/* [from table, fk column, to table, pk column, card at from, card at to, route] */
+const R = [
+  ['students','user_id','users','id','1','1',{side:'L',cx:8}],
+  ['students','branch_code','branches','code','N','1',{cx:280}],
+  ['student_job_roles','student_id','students','user_id','N','1',{side:'L',cx:12}],
+  ['student_job_roles','job_role_id','job_roles','id','N','1',{cx:296}],
+  ['applications','student_id','students','user_id','N','1',{cx:312}],
+  ['application_status_log','changed_by','users','id','N','1',{cx:264}],
+  ['application_status_log','application_id','applications','id','N','1',{side:'L',cx:328}],
+  ['drive_branches','branch_code','branches','code','N','1',{side:'R',cx:584}],
+  ['drive_branches','drive_id','drives','id','N','1',{cx:600}],
+  ['drives','job_role_id','job_roles','id','N','1',{cx:614}],
+  ['applications','drive_id','drives','id','N','1',{cx:628}],
+  ['applications','slot_id','interview_slots','id','N','1',{cx:642}],
+  ['drives','company_id','companies','id','N','1',{side:'R',cx:904}],
+  ['interview_slots','drive_id','drives','id','N','1',{side:'R',cx:920}],
+  ['drive_jd_items','drive_id','drives','id','N','1',{side:'R',cx:936}],
+  ['drive_days','drive_id','drives','id','1','1',{cx:956}],
+  ['rounds','drive_day_id','drive_days','drive_id','N','1',{side:'R',cx:1224}],
+  ['rooms','round_id','rounds','id','N','1',{side:'R',cx:1238}],
+  ['candidates','drive_day_id','drive_days','drive_id','N','1',{cx:1252}],
+  ['candidates','current_round_id','rounds','id','N','1',{cx:1264}],
+  ['candidates','room_id','rooms','id','N','1',{cx:1276}],
+  ['round_results','round_id','rounds','id','N','1',{cx:1288}],
+  ['live_log','drive_day_id','drive_days','drive_id','N','1',{cx:1246}],
+  ['round_results','candidate_id','candidates','id','N','1',{side:'R',cx:1546}],
+  ['candidates','application_id','applications','id','1','1',{bus:880,c1:1556,c2:652}],
+];
+let out = '';
+/* group behind the live tables */
+out += `<rect x="962" y="140" width="598" height="620" rx="14" fill="var(--acc-soft)" opacity=".55"/>`;
+out += `<text x="980" y="164" font-size="14" font-weight="700" fill="var(--acc)">Drive Day Live</text>`;
+let lines = '', labels = '';
+for (const [ft,fc,tt,tc,c1,c2,o] of R) {
+  const s = E[ft], t = E[tt], sy = rowY(ft,fc), ty = rowY(tt,tc);
+  let d, sx, tx, ds, dt;
+  if (o.bus) {
+    sx = s.x + W; tx = t.x + W; ds = 1; dt = 1;
+    d = `M${sx} ${sy}H${o.c1}V${o.bus}H${o.c2}V${ty}H${tx}`;
+  } else if (o.side) {
+    const L = o.side === 'L'; sx = L ? s.x : s.x + W; tx = L ? t.x : t.x + W; ds = dt = L ? -1 : 1;
+    d = `M${sx} ${sy}H${o.cx}V${ty}H${tx}`;
+  } else {
+    const dir = t.x > s.x ? 1 : -1; sx = dir > 0 ? s.x + W : s.x; tx = dir > 0 ? t.x : t.x + W; ds = dir; dt = -dir;
+    d = `M${sx} ${sy}H${o.cx}V${ty}H${tx}`;
+  }
+  lines += `<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="1.4" opacity=".85"/>`;
+  lines += `<circle cx="${tx}" cy="${ty}" r="3" fill="var(--acc)"/>`;
+  labels += `<text x="${sx + ds * 6}" y="${sy - 4}" font-size="11" font-weight="700" fill="var(--acc)" text-anchor="${ds > 0 ? 'start' : 'end'}">${c1}</text>`;
+  labels += `<text x="${tx + dt * 6}" y="${ty - 4}" font-size="11" font-weight="700" fill="var(--acc)" text-anchor="${dt > 0 ? 'start' : 'end'}">${c2}</text>`;
+}
+let boxes = '';
+for (const k in E) {
+  const e = E[k];
+  boxes += `<g><rect x="${e.x}" y="${e.y}" width="${W}" height="${e.h}" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.2"/>`;
+  boxes += `<path d="M${e.x} ${e.y + 8}a8 8 0 0 1 8 -8h${W - 16}a8 8 0 0 1 8 8v${HH - 8}h-${W}z" fill="var(--acc)"/>`;
+  boxes += `<text x="${e.x + 10}" y="${e.y + 20}" font-size="13" font-weight="700" fill="#fff">${esc(k)}</text>`;
+  e.f.forEach(([n,tag],i) => {
+    const y = e.y + HH + i * RH + RH / 2 + 8;
+    const key = tag && tag.includes('PK');
+    boxes += `<text x="${e.x + 10}" y="${y}" font-size="12" fill="currentColor" ${key ? 'font-weight="700" text-decoration="underline"' : ''}>${esc(n)}</text>`;
+    if (tag) boxes += `<text x="${e.x + W - 10}" y="${y}" font-size="10" font-weight="600" fill="var(--muted)" text-anchor="end">${esc(tag)}</text>`;
+  });
+  boxes += `</g>`;
+}
+document.getElementById('er-svg').innerHTML = out + lines + boxes + labels;
+
+/* ---------- concepts ---------- */
+const concepts = [
+  ['Strong and weak entities','students, drives and applications stand alone. rounds and interview_slots only exist inside a drive day or drive: weak entities.'],
+  ['Generalization / specialization','users is the general entity; a student is a user with extra columns. The officer is a user with none (role = OFFICER).'],
+  ['Multivalued attributes','A drive has many branches, slots and JD lines; a student has many preferred roles. Each became its own table (1NF).'],
+  ['Composite attribute','The CTC breakdown (base, bonus, other) is stored as separate columns. “Other” is derived: package − base − bonus.'],
+  ['M:N relationships','Student ↔ job role and drive ↔ branch are many-to-many, so each gets a junction table with a two-column primary key.'],
+  ['Relationship with attributes','applications is the Student–Drive relationship carrying its own data: status, slot, applied_at.'],
+  ['Aggregation','candidates treats the whole application (student + drive) as one entity and relates it to a drive day.'],
+  ['1:1 relationships','users–students, drives–drive_days and applications–candidates: one row on each side at most.'],
+  ['Derived attributes','“closed”, “eligible”, applicant counts, queue position and wait time are calculated by queries, never stored.'],
+];
+document.getElementById('concepts').innerHTML = concepts.map(([a,b]) => `<div><b>${esc(a)}</b>${esc(b)}</div>`).join('');
+
+/* ---------- database brief ---------- */
+const db = [
+  ['Relational concepts and normalization','HCL Module 4 · tables, relationships, 1NF–3NF, when to use an RDBMS',[
+    'Create the 18 tables with the primary and foreign keys shown in the diagram, and name each relationship type: one-to-one (users–students), one-to-many (drives–applications), many-to-many through a junction table (student_job_roles, drive_branches).',
+    '1NF: start from the frontend’s nested JSON (branches, slots and skills as lists inside a drive) and show why a list in one column breaks 1NF.',
+    '2NF: in the junction tables the key has two columns; show that no column depends on only one of them.',
+    '3NF: move company name and about text out of drives, because drive → company → about is a transitive dependency. Keep branch and job role names in their own tables.',
+    'Do not store derived values (closed, eligible, counts, CTC other).',
+    'When to use an RDBMS: write three lines on why placement data suits one (fixed structure, relationships, rules that must never break, transactions such as accepting an offer).',
+  ]],
+  ['CRUD operations','HCL Module 4 · CREATE, INSERT, UPDATE, DELETE; SELECT with WHERE, IN, BETWEEN, LIKE',[
+    'CREATE: the whole schema as one script, schema.sql, that runs on an empty database.',
+    'INSERT: seed data, the same demo data the frontend mock uses (frontend/src/mock/data.js and liveSeed.js). Keep the README test users’ emails; store passwords as BCrypt hashes.',
+    'UPDATE: shortlist an application (status Under review → Shortlisted); correct a student’s CGPA.',
+    'DELETE: remove a drive that has no applications; try one that has applications and show the foreign key stops it.',
+    'WHERE: open drives (deadline today or later). IN: drives open to CSE or IT. BETWEEN: students with CGPA between 7 and 8.5; drives closing this week. LIKE: officer search for students whose name starts with “Ar”.',
+  ]],
+  ['Joins and aggregations','HCL Module 4 · INNER, LEFT, RIGHT, FULL joins; GROUP BY, HAVING; COUNT, SUM, AVG',[
+    'INNER JOIN: a student’s applications with company, job title and package (three tables).',
+    'LEFT JOIN: every drive with its number of applicants, including drives with none (COUNT on the right-hand column gives 0, not a missing row).',
+    'RIGHT JOIN: the same question written from the other side; explain when it equals a LEFT JOIN with the tables swapped.',
+    'FULL JOIN: MySQL has no FULL OUTER JOIN. Emulate it with LEFT JOIN UNION RIGHT JOIN, for example all students and all drives with their applications.',
+    'GROUP BY with COUNT: applications per status for the officer dashboard. AVG and MAX: average and highest accepted package. SUM: total offers per company.',
+    'HAVING: branches with placement below 60%; drives with more than 5 applicants.',
+  ]],
+  ['Views, indexes and constraints','HCL Module 4 · index types, views, foreign key, UNIQUE, CHECK, cascading',[
+    'Constraints, UNIQUE: user email, roll number, company name, student + drive (no applying twice), token per drive day, room name per round.',
+    'Constraints, CHECK: CGPA 0–10; backlogs ≥ 0; package above 0 and up to 100 LPA; minutes per candidate 1–120; announcement up to 140 characters; status only from the allowed list.',
+    'Cascading: deleting a drive removes its slots, branches and JD lines (ON DELETE CASCADE). A drive with applications cannot be deleted (RESTRICT): the officer closes it instead.',
+    'Index types: primary key (clustered in MySQL InnoDB), UNIQUE index, plain secondary index, composite index. Put an index on every foreign key; add applications(drive_id, status), applications(student_id), drives(deadline) and candidates(drive_day_id, state).',
+    'Show one EXPLAIN plan before and after an index.',
+    'Views: v_drive_stats (each drive with its counts, for the officer drive list); v_student_placement (each student, placed or not, and the company); v_public_board (hall screen data with first name and last initial only, no roll number).',
+  ]],
+  ['Transactions','HCL Module 4 · COMMIT, ROLLBACK, ACID, isolation levels',[
+    'Accept offer as one transaction: accept this offer, decline the student’s other offers, update students.current_offer_lpa. COMMIT when all succeed; ROLLBACK if any fails.',
+    'Show ROLLBACK undoing a half-finished bulk status change. Show a SAVEPOINT once.',
+    'ACID: give one CampusHire example for each of atomicity, consistency, isolation and durability.',
+    'Isolation awareness: MySQL’s default is REPEATABLE READ. Two officers press “call next” for the same room at once: show how locking the room’s row (SELECT … FOR UPDATE) lets only one candidate in.',
+  ]],
+  ['AI integration','HCL Module 4 · generating SQL with Copilot, validating joins and aggregations',[
+    'Ask Copilot for three queries from the joins card: applicants per drive, placement percentage per branch, average package per company. Save the prompt and its answer.',
+    'Validate each answer against counts you work out by hand from the seed data.',
+    'Check the usual AI mistakes: INNER JOIN where LEFT JOIN is needed (drives with no applicants disappear); a join that repeats rows so COUNT or SUM is too high (use COUNT(DISTINCT …)); a column in SELECT that is not in GROUP BY; WHERE used where HAVING is needed.',
+    'Write each fix as a before and after pair for the demo.',
+  ]],
+  ['Assessment 2 practice','HCL Module 4 · SQL exercises',[
+    'Write 15 exercises on CampusHire data across the cards above, each with its question, its query and its expected result from the seed data.',
+    'Keep them in one file, docs/sql-exercises.sql, so every teammate can practise before the assessment.',
+  ]],
+  ['Beyond the syllabus (optional)','Only if time allows',[
+    'Triggers: write a row to application_status_log after each status change.',
+    'Stored procedure start_drive_day(drive_id): give each shortlisted application a candidate row with a token C-001, C-002…',
+    'Security: the app connects as user campushire, never as root (already set up); add a read-only reporting user that can SELECT only from the views.',
+    'Agree with the backend team which rules the database enforces and which the Java code does. Never both.',
+  ]],
+  ['Naming contract with the backend','Hand-off',[
+    'Table and column names exactly as in the ER diagram: snake_case, plural table names.',
+    'Status values stored in capitals with underscores (UNDER_REVIEW, OFFER_ACCEPTED); the backend turns them into the frontend’s “Under review”.',
+    'Dates as DATE, moments as DATETIME; the backend converts them to the formats in docs/API.md.',
+  ]],
+];
+document.getElementById('dbCards').innerHTML = db.map(([h,u,items]) =>
+  `<div class="card"><h4>${esc(h)}</h4><div class="u">${esc(u)}</div><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+}
+</script>
+</body>
+</html>

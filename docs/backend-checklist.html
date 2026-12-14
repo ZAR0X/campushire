@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusHire backend checklist</title>
+<meta name="claude:search" content="A checklist for building the Java Spring Boot backend of a campus placement portal: setup items, entity classes and repositories, every REST route with its controller and service method, every business rule with the error it returns, and the hand-over to the frontend. Each item has checkboxes for built and tested, with progress bars.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--muted:light-dark(#5d6170,#a3a7b8);--line:light-dark(#e3e5ea,#262838);--soft:light-dark(#f4f5f8,#161827);--acc:light-dark(#1d2bd8,#8f9bff);--acc-soft:light-dark(#eceefd,#1b1f45);--ok:light-dark(#1a7f45,#5fd394);--warn:light-dark(#a35400,#f5b45c);--card:light-dark(#ffffff,#121423)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}
+p{margin:0 0 12px;max-width:76ch}
+a{color:var(--acc)}
+code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.alt code{background:var(--card)}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+.alt{background:var(--soft)}
+.lede{font-size:18px;color:var(--muted);max-width:68ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover{border-color:var(--acc);color:var(--acc)}
+nav.scroll a small{color:var(--muted);font-weight:600;margin-left:4px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.steps{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+.steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px}
+.tree{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0}
+.tree b{color:var(--acc)}
+.tree i{color:var(--muted);font-style:normal}
+.cap{font-size:14px;color:var(--muted);margin-top:8px}
+.totals{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.totals div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);min-width:150px}
+.totals b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.totals span{font-size:13px;color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.tools label{display:flex;gap:8px;align-items:center;font-size:14px}
+button{font:inherit;font-size:14px;padding:10px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+.who{font-family:Spectral,Georgia,serif;font-size:22px;margin:28px 0 4px}
+.gnote{font-size:14px;color:var(--muted);margin:0 0 6px}
+.prog{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.bar{flex:1 1 220px;height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.prog span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+th.tk,td.tk{width:62px;text-align:center;padding-inline:4px}
+.scroll{overflow-x:auto}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);cursor:pointer;margin:0}
+label.ck{display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+tr.done td:not(.tk){color:var(--muted)}
+tr.done td:not(.tk) code{opacity:.75}
+body.hide-done tr.done{display:none}
+td .id{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.note{border-left:4px solid var(--warn);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;max-width:96ch}
+.err{color:var(--warn);font-weight:600}
+textarea{width:100%;min-height:220px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px;margin-top:10px}
+footer{font-size:14px;color:var(--muted)}
+@media(max-width:700px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td.tk{width:auto;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-size:12px;color:var(--muted);font-weight:600}.stack td:empty{display:none}label.ck{margin:0;width:auto;height:auto;place-items:start}}
+</style>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections" id="nav"><a href="#start">How to use this</a></nav>
+
+<section class="band" id="start">
+  <div class="wrap hero">
+    <div>
+      <h1>CampusHire backend checklist</h1>
+      <p class="lede" style="margin-top:14px">Everything the Spring Boot backend must do, in build order: setup, entities, routes, business rules, hand-over. Tick <b>Built</b> when the code exists and <b>Tested</b> when a test proves it. When every box is ticked, the backend does everything the frontend mock does today.</p>
+      <ol class="steps">
+        <li><b>1</b><span>Build the <a href="#foundation">foundation</a> first: everything else uses it.</span></li>
+        <li><b>2</b><span>Then the <a href="#entities">entities</a>, then the <a href="#endpoints">routes</a> one group at a time, ticking the <a href="#rules">business rules</a> each route enforces.</span></li>
+        <li><b>3</b><span>Your ticks stay in this browser only. Paste “Copy progress” in the team chat, or tick on one shared laptop.</span></li>
+      </ol>
+      <div class="totals" id="totals"></div>
+      <div class="tools">
+        <label><input type="checkbox" id="hideDone"> Hide finished rows</label>
+        <button type="button" id="copyBtn">Copy progress for the team chat</button>
+        <button type="button" id="clearBtn">Clear my ticks</button>
+      </div>
+      <textarea id="copyOut" hidden readonly aria-label="Progress as text"></textarea>
+    </div>
+    <div>
+      <pre class="tree" aria-label="Package layout of the backend"><b>backend/src/main/java/com/campushire/</b>
+├─ CampusHireApplication.java
+├─ <b>config/</b>      SecurityConfig, DataSeeder
+├─ <b>security/</b>    JwtService, JwtAuthFilter, CurrentUser
+├─ <b>exception/</b>   ApiException, ApiError, GlobalExceptionHandler
+├─ <b>entity/</b>      User, Student, Branch, JobRole, Company, Drive,
+│               InterviewSlot, DriveJdItem, Application,
+│               ApplicationStatusLog, enums
+│  └─ <b>live/</b>     DriveDay, Round, Room, Candidate,
+│               RoundResult, LiveLog
+├─ <b>repository/</b>  one interface per entity
+├─ <b>dto/</b>         request/ and response/ records
+├─ <b>service/</b>     Auth, Drive, Eligibility, Application, Offer,
+│               Student, Home, Dashboard, AdminDrive,
+│               AdminApplication, AdminStudent, StatusLog,
+│               StatusScheduler
+│  └─ <b>live/</b>     LiveService, LiveEventService
+└─ <b>controller/</b>  Auth, Drive, Student, Public, LiveStatus,
+                TestSupport
+   └─ <b>admin/</b>    AdminDashboard, AdminDrive,
+                AdminApplication, AdminStudent, AdminLive
+<i>backend/src/test/java/com/campushire/  controller/ and service/ tests</i></pre>
+      <p class="cap">Request path for every route: controller reads the JSON → service checks the rules → repository reads or writes MySQL → controller returns a response DTO.</p>
+    </div>
+  </div>
+</section>
+
+<div id="sections"></div>
+
+<footer class="band alt"><div class="wrap"><p>Sources: <code>docs/API.md</code> (routes and JSON shapes), <code>frontend/src/api/api.js</code> (every rule and error), <code>learning/backend-map.html</code> (ER diagram and table names). When a route or rule changes, change it here, in <code>docs/API.md</code> and in the code in the same commit.</p></div></footer>
+
+<script>
+{
+const PAGE = {
+  key: "ch-backend-checklist",
+  title: "CampusHire backend checklist",
+  sections: [
+  {
+    id: "foundation", title: "Foundation: build these first", nav: "Foundation",
+    intro: "Nothing else works until these exist. Build them in this order: each one is used by everything after it.",
+    ticks: ["Built", "Tested"],
+    cols: ["Item", "What to build", "Class or file"],
+    groups: [{ rows: [
+      ["F01", "Database connection", "MySQL database `campushire`, user `campushire` (never root). `spring.jpa.hibernate.ddl-auto`: `update` while learning, `validate` once Vishal owns the schema. Tests use H2 from `src/test/resources/application.properties`.", "`src/main/resources/application.properties`"],
+      ["F02", "Enums", "`Role` (STUDENT, ADMIN), `DriveType`, `ApplicationStatus`, `DriveDayStatus`, `CandidateState`, `RoundResultType`, `JdKind`. Stored as text with `@Enumerated(EnumType.STRING)`.", "`entity/`"],
+      ["F03", "Status labels in JSON", "The database stores `UNDER_REVIEW`; the JSON must say `Under review` exactly. Give `ApplicationStatus` a label with `@JsonValue` and a `@JsonCreator` that reads it back.", "`entity/ApplicationStatus.java`"],
+      ["F04", "Error format", "`ApiException(status, code, message, reasons)` thrown by services. `ApiError` record is the JSON body `{ status, code, message, reasons }`.", "`exception/ApiException.java`, `exception/ApiError.java`"],
+      ["F05", "Global error handler", "`@RestControllerAdvice` turns `ApiException` into its status; `MethodArgumentNotValidException` into 400 `VALIDATION` with a field → message map; access denied into 403 `FORBIDDEN`; anything else into 500 without a stack trace.", "`exception/GlobalExceptionHandler.java`"],
+      ["F06", "Password hashing", "A `BCryptPasswordEncoder` bean. Hash on register, seed and password change; compare with `matches()` on login.", "`config/SecurityConfig.java`"],
+      ["F07", "JWT", "Create a token on login with user id, role and name, valid for a set time; read and check it on every request.", "`security/JwtService.java`"],
+      ["F08", "JWT filter", "`OncePerRequestFilter`: reads `Authorization: Bearer …`, sets the logged-in user in the `SecurityContext`. Bad or missing token on a protected path gives 401 `UNAUTHORIZED`.", "`security/JwtAuthFilter.java`"],
+      ["F09", "Who may call what", "Stateless sessions, CSRF off. `/api/auth/**` and `/api/public/**` open; `/api/admin/**` ADMIN only; `/api/me/**` STUDENT only; everything else needs a login.", "`config/SecurityConfig.java`"],
+      ["F10", "Current user helper", "One method that returns the logged-in user's id and role, so services never trust an id sent in the body.", "`security/CurrentUser.java`"],
+      ["F11", "CORS", "Allow `http://localhost:5173` with the `Authorization` header and methods GET, POST, PUT, PATCH, DELETE.", "`config/SecurityConfig.java`"],
+      ["F12", "Seed data", "On start (dev profile), insert the same demo data as `frontend/src/mock/data.js` and `liveSeed.js`: 30 students, the officer, 13 drives, applications, the live Cognizant day. Same emails as the README; passwords as BCrypt hashes.", "`config/DataSeeder.java`"],
+      ["F13", "Status job", "`@EnableScheduling` and a `@Scheduled` method that moves `Applied` to `Under review` about 4 seconds after `applied_at`. Replaces the mock's `advanceStatuses()`.", "`service/StatusScheduler.java`"],
+      ["F14", "Status log", "One method every status change goes through: it writes old status, new status, who and when to `application_status_log`.", "`service/StatusLogService.java`"],
+      ["F15", "Entity → JSON mappers", "Turn entities into the shapes in `docs/API.md` (Student never includes the password). Derived fields such as `closed` and `eligible` are filled in here, not stored.", "`dto/response/`, mapper classes"],
+      ["F16", "Dev reset", "`POST /api/test/reset` empties the tables and runs the seeder again. Only with Spring profile `dev`.", "`controller/TestSupportController.java`"],
+    ]}],
+  },
+  {
+    id: "entities", title: "Entities and repositories: 16 classes for 18 tables", nav: "Entities",
+    intro: "One entity class per table in the ER diagram (`learning/backend-map.html`). The two junction tables, `student_job_roles` and `drive_branches`, need no class of their own: `@ManyToMany` with `@JoinTable` creates them. Use the table and column names from the diagram exactly.",
+    notes: ["**Undo needs a decision.** The mock keeps a copy of the day before each live action. Either add a column `drive_days.undo_snapshot` (TEXT, JSON) or rebuild the last action from `live_log`. If you add the column, update the ER diagram in the same commit."],
+    ticks: ["Entity", "Repository"],
+    cols: ["Entity class", "Table", "Mapping to get right", "Repository methods needed"],
+    groups: [
+      { name: "Accounts and catalogue", rows: [
+        ["E01", "`User`", "`users`", "`email` unique; `passwordHash`; `role` enum; `createdAt`.", "`findByEmail`, `existsByEmail`"],
+        ["E02", "`Student`", "`students`", "Shares the user's id: `@OneToOne` + `@MapsId`. `rollNo` unique; `@ManyToOne Branch`; `@ManyToMany Set<JobRole>` through `student_job_roles`; `currentOfferLpa` may be null.", "`existsByRollNo`; search by name, branch; find with applications"],
+        ["E03", "`Branch`", "`branches`", "Primary key is the code (`CSE`), a String, no generated id.", "`findAll` (seeded)"],
+        ["E04", "`JobRole`", "`job_roles`", "`name` unique.", "`findByName`"],
+        ["E05", "`Company`", "`companies`", "`name` unique; `about` text.", "`findByName` (reuse the company when a drive is created)"],
+      ]},
+      { name: "Drives and applications", rows: [
+        ["E06", "`Drive`", "`drives`", "`@ManyToOne Company`, `@ManyToOne JobRole`; `@ManyToMany Set<Branch>` through `drive_branches`; `@OneToMany` slots and JD items with `cascade = ALL, orphanRemoval = true`; unique (company, job title).", "`existsByCompanyAndJobTitle`; deadline between two dates; search by company or title"],
+        ["E07", "`InterviewSlot`", "`interview_slots`", "`@ManyToOne Drive`; unique (drive, date).", "by drive"],
+        ["E08", "`DriveJdItem`", "`drive_jd_items`", "`kind` (RESPONSIBILITY, SKILL); `position` for order.", "by drive, ordered by position"],
+        ["E09", "`Application`", "`applications`", "`@ManyToOne` Student, Drive, InterviewSlot; `status` enum; unique (student, drive); `preferenceRank`; `withdrawReason`.", "by student newest first; by drive and status; `countByDrive`; an active application of the student on the same date (for the slot clash); status Applied older than 4 s"],
+        ["E10", "`ApplicationStatusLog`", "`application_status_log`", "`@ManyToOne Application`, `@ManyToOne User changedBy`; old and new status; `changedAt`.", "by application"],
+      ]},
+      { name: "Drive Day Live", note: "Classes go in `entity/live/`; their services in `service/live/`.", rows: [
+        ["E11", "`DriveDay`", "`drive_days`", "Shares the drive's id: `@OneToOne` + `@MapsId`. `status`; `announcement` up to 140; `startedAt`, `endedAt`.", "by status (live days)"],
+        ["E12", "`Round`", "`rounds`", "`@ManyToOne DriveDay`; `seq` unique per day; `minutesPerCandidate`.", "by day ordered by seq"],
+        ["E13", "`Room`", "`rooms`", "`@ManyToOne Round`; name unique per round.", "by round and name"],
+        ["E14", "`Candidate`", "`candidates`", "`@OneToOne Application` (unique); `token` unique per day; `state` enum; `@ManyToOne` current round and room; `enteredAt`, `calledAt`.", "the queue: waiting in a round, ordered by `enteredAt`; the one in a room; by day and state"],
+        ["E15", "`RoundResult`", "`round_results`", "`@ManyToOne` Candidate and Round; `result` (CLEARED, OUT); `decidedAt`.", "by candidate"],
+        ["E16", "`LiveLog`", "`live_log`", "`@ManyToOne DriveDay`; `message`; `loggedAt`.", "latest 30 by day"],
+      ]},
+    ],
+  },
+  {
+    id: "endpoints", title: "Endpoints: 41 routes from docs/API.md", nav: "Endpoints",
+    intro: "Each row is one controller method and the service method behind it. **Built** means it returns the JSON shape in `docs/API.md`. **Tested** means a MockMvc or service test in `backend/src/test/java` proves it, including its error cases.",
+    ticks: ["Built", "Tested"],
+    cols: ["Route", "Controller → service", "Request → response", "Errors to return"],
+    groups: [
+      { name: "Auth (open)", rows: [
+        ["A01", "`POST /api/auth/login`", "`AuthController.login` → `AuthService.login`", "`LoginRequest` → `{ token, userId, role, name }`", "400 VALIDATION, 401 BAD_CREDENTIALS"],
+        ["A02", "`POST /api/auth/register`", "`AuthController.register` → `AuthService.register`", "`RegisterRequest` → 201 Student", "400 VALIDATION with a field map"],
+      ]},
+      { name: "Drives (any logged-in user)", rows: [
+        ["D01", "`GET /api/drives`", "`DriveController.list` → `DriveService.search`", "query `search, branch, type, locations, eligibleOnly, sortBy, sortDir` → Drive[] with `closed`, `eligible`, `myStatus`", "401"],
+        ["D02", "`GET /api/drives/{id}`", "`DriveController.get` → `DriveService.getDetail`", "→ Drive with `checks[]`, `reasons[]`, `application`", "404 NOT_FOUND"],
+        ["D03", "`GET /api/public/companies/{driveId}`", "`PublicController.company` → `DriveService.getPublic`", "→ Drive", "404 NOT_FOUND"],
+      ]},
+      { name: "Student: applications and offers", rows: [
+        ["S01", "`POST /api/drives/{id}/applications`", "`DriveController.apply` → `ApplicationService.apply`", "`ApplyRequest { slot, resume, jdRead }` → 201 Application", "404, 409 WITHDRAWN, 409 DUPLICATE, 403 NOT_ELIGIBLE, 400 VALIDATION, 409 SLOT_CLASH"],
+        ["S02", "`GET /api/me/applications`", "`StudentController.myApplications` → `ApplicationService.mine`", "→ ApplicationWithDrive[], newest first", "401, 403"],
+        ["S03", "`POST /api/me/applications/{id}/withdraw`", "`StudentController.withdraw` → `ApplicationService.withdraw`", "`{ reason }` → ApplicationWithDrive", "404, 409 NOT_ALLOWED"],
+        ["S04", "`POST /api/me/applications/{id}/accept`", "`StudentController.accept` → `OfferService.accept`", "→ `{ company, packageLpa, affected[] }`", "404, 409 NOT_ALLOWED"],
+        ["S05", "`POST /api/me/applications/{id}/decline`", "`StudentController.decline` → `OfferService.decline`", "→ ApplicationWithDrive", "404, 409 NOT_ALLOWED"],
+        ["S06", "`PUT /api/me/preferences`", "`StudentController.preferences` → `ApplicationService.savePreferences`", "`{ driveIds: [] }` → number[]", "400"],
+      ]},
+      { name: "Student: profile and home", rows: [
+        ["S07", "`GET /api/me/profile`", "`StudentController.profile` → `StudentService.getProfile`", "→ Student", "401"],
+        ["S08", "`PUT /api/me/profile`", "`StudentController.updateProfile` → `StudentService.updateProfile`", "`{ phone, roles[], resume }` → Student", "400 VALIDATION"],
+        ["S09", "`PUT /api/me/password`", "`StudentController.changePassword` → `AuthService.changePassword`", "`{ current, next, confirm }` → 204", "400 VALIDATION"],
+        ["S10", "`GET /api/me/home`", "`StudentController.home` → `HomeService.getHome`", "→ `{ student, counts, pendingOffers[], nextInterview, closingSoon[] }`", "401"],
+      ]},
+      { name: "Officer: dashboard and drives", rows: [
+        ["O01", "`GET /api/admin/dashboard`", "`AdminDashboardController.get` → `DashboardService.get`", "→ `{ openDrives, totalDrives, students, placed, applications, pending, highestOffer, averageOffer, branches[], upcoming[] }`", "403"],
+        ["O02", "`GET /api/admin/drives`", "`AdminDriveController.list` → `AdminDriveService.list`", "query `search, state` → DriveStats[]", "403"],
+        ["O03", "`GET /api/admin/drives/{id}`", "`AdminDriveController.get` → `AdminDriveService.get`", "→ DriveStats with `applicants[]`, `eligibleNotApplied[]`", "404"],
+        ["O04", "`POST /api/admin/drives`", "`AdminDriveController.create` → `AdminDriveService.create`", "DriveForm → 201 Drive", "400 VALIDATION, 409 DUPLICATE"],
+        ["O05", "`PUT /api/admin/drives/{id}`", "`AdminDriveController.update` → `AdminDriveService.update`", "DriveForm → Drive", "400, 404"],
+        ["O06", "`PATCH /api/admin/drives/{id}/closed`", "`AdminDriveController.setClosed` → `AdminDriveService.setClosed`", "`{ closed }` → DriveStats", "404"],
+        ["O07", "`DELETE /api/admin/drives/{id}`", "`AdminDriveController.delete` → `AdminDriveService.delete`", "→ 204", "404, 409 HAS_APPLICATIONS"],
+      ]},
+      { name: "Officer: applications and students", rows: [
+        ["O08", "`GET /api/admin/applications`", "`AdminApplicationController.list` → `AdminApplicationService.list`", "query `driveId, status` → ApplicationWithDrive + student fields", "403"],
+        ["O09", "`PATCH /api/admin/applications/status`", "`AdminApplicationController.setStatus` → `AdminApplicationService.setStatus`", "`{ applicationIds, status }` → `{ updated }`", "400, 404, 409 NOT_ALLOWED"],
+        ["O10", "`GET /api/admin/students`", "`AdminStudentController.list` → `AdminStudentService.list`", "query `search, branch, placement` → StudentStats[]", "403"],
+        ["O11", "`GET /api/admin/students/{id}`", "`AdminStudentController.get` → `AdminStudentService.get`", "→ StudentStats with `applicationList[]`, `eligibleDrives[]`", "404"],
+        ["O12", "`PATCH /api/admin/students/{id}`", "`AdminStudentController.update` → `AdminStudentService.update`", "`{ cgpa?, backlogs? }` → Student", "400, 404"],
+      ]},
+      { name: "Drive Day Live", rows: [
+        ["L01", "`GET /api/admin/live`", "`AdminLiveController.list` → `LiveService.listForAdmin`", "→ `[{ id, company, role, shortlisted, status, date, active, selected }]`", "403"],
+        ["L02", "`GET /api/admin/live/{driveId}`", "`AdminLiveController.control` → `LiveService.getControl`", "→ LiveView with `shortlisted[]`, `plan`", "404"],
+        ["L03", "`PUT /api/admin/live/{driveId}/plan`", "`AdminLiveController.plan` → `LiveService.planDay`", "`{ date, rounds[] }` → LiveView", "400 VALIDATION, 409 NOT_ALLOWED"],
+        ["L04", "`POST /api/admin/live/{driveId}/start`", "`AdminLiveController.start` → `LiveService.startDay`", "→ LiveView", "409 NOT_ALLOWED, 409 NO_CANDIDATES"],
+        ["L05", "`POST /api/admin/live/{driveId}/call-next`", "`AdminLiveController.callNext` → `LiveService.callNext`", "`{ roundIndex, room }` → LiveView", "404, 409 NOT_LIVE, ROOM_BUSY, QUEUE_EMPTY"],
+        ["L06", "`POST /api/admin/live/{driveId}/result`", "`AdminLiveController.result` → `LiveService.markResult`", "`{ studentId, result }` → LiveView", "400, 409 NOT_LIVE, NOT_IN_ROOM"],
+        ["L07", "`POST /api/admin/live/{driveId}/undo`", "`AdminLiveController.undo` → `LiveService.undoLast`", "→ LiveView", "409 NOT_LIVE, NOTHING_TO_UNDO"],
+        ["L08", "`PUT /api/admin/live/{driveId}/announcement`", "`AdminLiveController.announce` → `LiveService.announce`", "`{ text }` → LiveView", "400, 409 NOT_LIVE"],
+        ["L09", "`POST /api/admin/live/{driveId}/end`", "`AdminLiveController.end` → `LiveService.endDay`", "→ LiveView", "409 NOT_LIVE, ROOMS_BUSY"],
+        ["L10", "`GET /api/me/live`", "`StudentController.myLive` → `LiveService.getMyLive`", "→ (LiveView + `me`)[]", "401, 403"],
+        ["L11", "`GET /api/public/board/{driveId}`", "`PublicController.board` → `LiveService.getBoard`", "→ public LiveView", "404"],
+        ["L12", "`GET /api/live/active`", "`LiveStatusController.active` → `LiveService.hasLiveDay`", "→ `{ active }`", "401"],
+        ["L13", "`GET /api/public/live/{driveId}/stream`", "`PublicController.stream` → `LiveEventService.subscribe`", "→ `text/event-stream`, event `changed`", "404"],
+      ]},
+      { name: "Test support (dev profile only)", rows: [
+        ["T01", "`POST /api/test/reset`", "`TestSupportController.reset` → `DataSeeder.reseed`", "→ 204", "must not exist outside `dev`"],
+      ]},
+    ],
+  },
+  {
+    id: "rules", title: "Business rules: every rule the mock enforces", nav: "Business rules",
+    intro: "These come from `frontend/src/api/api.js` line by line. A rule is **Built** when the service enforces it and **Tested** when a test sends the bad input and gets the error in the last column. These are also your answers when an assessor asks “what stops a student from…?”",
+    ticks: ["Built", "Tested"],
+    cols: ["Rule", "Where it lives", "Error when broken"],
+    groups: [
+      { name: "Accounts and access", rows: [
+        ["R01", "Register: name has at least 3 letters.", "`AuthService.register`", "400 VALIDATION `name`"],
+        ["R02", "Register: email is valid and not already registered.", "`AuthService.register`", "400 VALIDATION `email`"],
+        ["R03", "Register: phone is 10 digits starting with 6–9 (`^[6-9]\\d{9}$`).", "`AuthService.register`", "400 VALIDATION `phone`"],
+        ["R04", "Register: password has at least 8 characters and matches the confirmation.", "`AuthService.register`", "400 VALIDATION `password`, `confirmPassword`"],
+        ["R05", "Register: roll number looks like `22CSE045` (`^\\d{2}[A-Z]{2,5}\\d{3}$`) and is not already used.", "`AuthService.register`", "400 VALIDATION `roll`"],
+        ["R06", "Register: branch and gender chosen; CGPA 0–10; backlogs a whole number ≥ 0; placement rules accepted.", "`AuthService.register`", "400 VALIDATION per field"],
+        ["R07", "Login: email and password required. Unknown email and wrong password give the same message.", "`AuthService.login`", "400 VALIDATION, 401 BAD_CREDENTIALS"],
+        ["R08", "Passwords are stored only as BCrypt hashes and never appear in any response.", "`AuthService`, mappers", "check every response"],
+        ["R09", "Officer routes refuse students; student routes refuse the officer; no token is refused everywhere except open routes.", "`SecurityConfig`", "403 FORBIDDEN, 401 UNAUTHORIZED"],
+        ["R10", "A student can only see and change their own applications, even if they send another id.", "`ApplicationService`, `OfferService`", "404 NOT_FOUND"],
+        ["R11", "Change password: current password is right; new one has 8+ characters, differs from the current one, and matches the confirmation.", "`AuthService.changePassword`", "400 VALIDATION `current`, `next`, `confirm`"],
+        ["R12", "Profile: phone pattern as R03; at least one preferred role; resume, if given, ends in `.pdf`.", "`StudentService.updateProfile`", "400 VALIDATION `phone`, `roles`, `resume`"],
+      ]},
+      { name: "Drives and eligibility", rows: [
+        ["R13", "A drive is closed when the officer closed it or the deadline has passed. Computed on every read, never stored.", "`DriveService`, mapper", "-"],
+        ["R14", "Eligibility rule 1, CGPA cutoff: student CGPA ≥ drive minimum.", "`EligibilityService.check`", "a failed check with its reason"],
+        ["R15", "Eligibility rule 2: no active backlogs.", "`EligibilityService.check`", "a failed check"],
+        ["R16", "Eligibility rule 3: the student's branch is one of the drive's branches.", "`EligibilityService.check`", "a failed check"],
+        ["R17", "Eligibility rule 4, dream offer: a student who already holds an offer may only take a drive paying at least 1.5 × that offer.", "`EligibilityService.check`", "a failed check"],
+        ["R18", "Eligibility rule 5: before the deadline (and not closed).", "`EligibilityService.check`", "a failed check"],
+        ["R19", "Checks come back in that order as `{ rule, passed, reason }`; `reasons` lists only the failed ones. For the officer, `eligible` and `myStatus` are null.", "`DriveService.getDetail`", "-"],
+        ["R20", "Drive list filters: text search on company or title, branch, type (`All` means no filter), several locations, eligible only (students). Sort by company, package, min CGPA or deadline, ascending or descending.", "`DriveService.search`", "-"],
+      ]},
+      { name: "Applying", note: "Apply checks run in exactly this order, so the student sees the right message first.", rows: [
+        ["R21", "1. The drive exists.", "`ApplicationService.apply`", "404 NOT_FOUND"],
+        ["R22", "2. The student did not withdraw from this drive before.", "`ApplicationService.apply`", "409 WITHDRAWN"],
+        ["R23", "3. The student has not already applied (also a UNIQUE key on student + drive).", "`ApplicationService.apply`", "409 DUPLICATE"],
+        ["R24", "4. Every eligibility rule passes; `reasons` lists the failed rules.", "`ApplicationService.apply`", "403 NOT_ELIGIBLE"],
+        ["R25", "5. The job description was read (`jdRead` true).", "`ApplicationService.apply`", "400 VALIDATION"],
+        ["R26", "6. A slot was chosen and it is one of the drive's slots.", "`ApplicationService.apply`", "400 VALIDATION"],
+        ["R27", "7. No other active application of the student is on the same date. Active means not Withdrawn, Rejected or Offer declined.", "`ApplicationService.apply`", "409 SLOT_CLASH"],
+        ["R28", "A new application starts as `Applied`; the job moves it to `Under review` after about 4 seconds.", "`ApplicationService`, `StatusScheduler`", "-"],
+      ]},
+      { name: "Withdrawing and offers", rows: [
+        ["R29", "Withdraw only while Applied, Under review or Shortlisted. The reason (optional) is saved.", "`ApplicationService.withdraw`", "409 NOT_ALLOWED"],
+        ["R30", "Accept only an application that is `Selected`.", "`OfferService.accept`", "409 NOT_ALLOWED"],
+        ["R31", "Accepting is **one transaction** (`@Transactional`): this one becomes Offer accepted; `current_offer_lpa` becomes the higher of the old value and this package; every other Selected offer becomes Offer declined; every withdrawable application paying below 1.5 × the offer becomes Withdrawn with an automatic reason. The response lists what changed.", "`OfferService.accept`", "all or nothing"],
+        ["R32", "Decline only an application that is `Selected`; it cannot be undone.", "`OfferService.decline`", "409 NOT_ALLOWED"],
+        ["R33", "Final statuses never change again: Withdrawn, Offer accepted, Offer declined.", "every status change", "409 NOT_ALLOWED"],
+        ["R34", "Preferences save the student's order of drive ids.", "`ApplicationService.savePreferences`", "400"],
+      ]},
+      { name: "Placement officer", rows: [
+        ["R35", "Drive form: company and job title 2+ characters; type Full-time or Internship; package above 0 and up to 100 LPA; min CGPA 0–10; at least one branch; location and role category chosen.", "`AdminDriveService.validate`", "400 VALIDATION per field"],
+        ["R36", "Drive form: deadline given and not in the past (new drives); at least one interview date, none in the past (new drives); about text 10+ characters; at least one responsibility and one skill.", "`AdminDriveService.validate`", "400 VALIDATION per field"],
+        ["R37", "No two drives with the same company and job title.", "`AdminDriveService.create`", "409 DUPLICATE"],
+        ["R38", "Creating a drive reuses the company row if the name exists (3NF), otherwise creates it.", "`AdminDriveService.create`", "-"],
+        ["R39", "A drive with applications cannot be deleted; the officer closes it. Without applications, its slots, branches and JD lines go with it.", "`AdminDriveService.delete`", "409 HAS_APPLICATIONS"],
+        ["R40", "Bulk status accepts only Shortlisted, Rejected or Selected.", "`AdminApplicationService.setStatus`", "400 VALIDATION"],
+        ["R41", "Bulk status is all or nothing: if one id is missing or one application is final, nothing changes.", "`AdminApplicationService.setStatus`", "404 NOT_FOUND, 409 NOT_ALLOWED"],
+        ["R42", "Every status change writes `application_status_log`: old, new, who, when.", "`StatusLogService`", "-"],
+        ["R43", "Officer edits CGPA (0–10) and backlogs (whole number ≥ 0); eligibility changes straight away.", "`AdminStudentService.update`", "400 VALIDATION, 404"],
+        ["R44", "Dashboard: placed means an accepted offer; highest and average offer from accepted offers; placement % per branch; upcoming drives.", "`DashboardService.get`", "-"],
+        ["R45", "Officer's drive page lists eligible students who have not applied.", "`AdminDriveService.get`", "-"],
+        ["R46", "Student list filters: search, branch, placed or unplaced.", "`AdminStudentService.list`", "-"],
+      ]},
+      { name: "Drive Day Live", rows: [
+        ["R47", "Plan: date given; at least one round; each round has a name, 1–120 minutes per candidate and at least one room.", "`LiveService.planDay`", "400 VALIDATION"],
+        ["R48", "The plan is locked once the day has started.", "`LiveService.planDay`", "409 NOT_ALLOWED"],
+        ["R49", "Start only a planned day with at least one Shortlisted application. Tokens are the company's first letter plus a 3-digit number (`C-001`); everyone waits for round 1.", "`LiveService.startDay`", "409 NOT_ALLOWED, 409 NO_CANDIDATES"],
+        ["R50", "Call, result, undo, announce and end work only while the day is live.", "`LiveService`", "409 NOT_LIVE"],
+        ["R51", "Call next: the room belongs to that round; it is free; the person who has waited longest goes in.", "`LiveService.callNext`", "404, 409 ROOM_BUSY, 409 QUEUE_EMPTY"],
+        ["R52", "Two officers pressing call next for the same room at once: only one candidate goes in (lock the room's row).", "`LiveService.callNext`", "409 ROOM_BUSY"],
+        ["R53", "Result is only cleared or out, and only for someone in a room.", "`LiveService.markResult`", "400 VALIDATION, 409 NOT_IN_ROOM"],
+        ["R54", "Out: candidate is out and the application becomes Rejected. Cleared the last round: candidate selected and the application becomes Selected. Otherwise they wait for the next round from now.", "`LiveService.markResult`", "-"],
+        ["R55", "Undo reverts only the last call or result, including application statuses (back to Shortlisted).", "`LiveService.undoLast`", "409 NOTHING_TO_UNDO"],
+        ["R56", "Announcement up to 140 characters; empty text clears it.", "`LiveService.announce`", "400 VALIDATION"],
+        ["R57", "End only when nobody is in a room; anyone still waiting becomes not-reached.", "`LiveService.endDay`", "409 ROOMS_BUSY"],
+        ["R58", "Every live action adds a log line; the view shows the latest 12, the table keeps the latest 30.", "`LiveService`", "-"],
+        ["R59", "Student view: only started days where they are a candidate, live first. Position in the queue and wait = ceil(position ÷ rooms) × minutes, only while waiting.", "`LiveService.getMyLive`", "-"],
+        ["R60", "Hall screen: first name and last initial only, no roll numbers, no log, no undo.", "`LiveService.getBoard`", "-"],
+        ["R61", "Results per hour = results so far ÷ minutes since start × 60.", "live view builder", "-"],
+        ["R62", "After every live action, send `changed` on that drive's event stream.", "`LiveEventService.publish`", "-"],
+      ]},
+    ],
+  },
+  {
+    id: "handover", title: "Hand-over to the frontend", nav: "Hand-over",
+    intro: "Switch `frontend/src/api/api.js` from localStorage to `fetch()` one group at a time. Done means the page works and the Selenium tests for it still pass, without changing any element id.",
+    ticks: ["Switched", "Selenium green"],
+    cols: ["Group", "What changes in the frontend"],
+    groups: [{ rows: [
+      ["H01", "Login and register", "Store the JWT instead of the session object; send `Authorization: Bearer` on every call."],
+      ["H02", "Drives and drive detail", "`getDrives`, `getDrive`, `getCompany`."],
+      ["H03", "Apply, my applications, offers", "`apply`, `getMyApplications`, `withdraw`, `acceptOffer`, `declineOffer`, `savePreferences`."],
+      ["H04", "Profile and home", "`getProfile`, `updateProfile`, `changePassword`, `getStudentHome`."],
+      ["H05", "Officer pages", "Dashboard, drives, applications, students."],
+      ["H06", "Drive Day Live", "All live calls; `hooks/useLive.js` listens to the event stream instead of the `storage` event."],
+      ["H07", "Reset", "`/reset` page calls `POST /api/test/reset`, so Selenium tests start clean."],
+    ]}],
+  },
+  ],
+}
+;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const plain = s => String(s).replace(/`|\*\*/g, '');
+
+let st = {};
+try { st = JSON.parse(localStorage.getItem(PAGE.key) || '{}') || {}; } catch (e) { st = {}; }
+const save = () => { try { localStorage.setItem(PAGE.key, JSON.stringify(st)); } catch (e) {} };
+
+/* build the sections */
+let html = '', nav = '';
+PAGE.sections.forEach((s, i) => {
+  nav += `<a href="#${s.id}">${esc(s.nav || s.title)} <small data-navc="${s.id}"></small></a>`;
+  html += `<section class="band ${i % 2 === 0 ? 'alt' : ''}" id="${s.id}"><div class="wrap">`;
+  html += `<h2>${esc(s.title)}</h2>`;
+  if (s.intro) html += `<p>${md(s.intro)}</p>`;
+  for (const n of s.notes || []) html += `<div class="note">${md(n)}</div>`;
+  html += `<div class="prog"><div class="bar" aria-hidden="true"><i data-bar="${s.id}"></i></div><span data-text="${s.id}"></span></div>`;
+  for (const g of s.groups) {
+    if (g.name) html += `<p class="who">${esc(g.name)}</p>`;
+    if (g.note) html += `<p class="gnote">${md(g.note)}</p>`;
+    html += `<div class="scroll"><table class="stack"><thead><tr>`;
+    html += s.ticks.map(t => `<th class="tk">${esc(t)}</th>`).join('') + s.cols.map(c => `<th>${esc(c)}</th>`).join('');
+    html += `</tr></thead><tbody>`;
+    for (const [id, ...cells] of g.rows) {
+      html += `<tr data-row="${id}">`;
+      html += s.ticks.map(t => `<td class="tk"><label class="ck"><input type="checkbox" data-k="${id}|${esc(t)}" aria-label="${esc(t)}: ${esc(plain(cells[0]))}"></label></td>`).join('');
+      html += cells.map((c, j) => `<td>${j === 0 ? `<span class="id">${id}</span>` : ''}${md(c)}</td>`).join('');
+      html += `</tr>`;
+    }
+    html += `</tbody></table></div>`;
+  }
+  html += `</div></section>`;
+});
+document.getElementById('sections').innerHTML = html;
+document.getElementById('nav').insertAdjacentHTML('beforeend', nav);
+
+/* mobile labels for stacked tables */
+for (const c of document.querySelectorAll('.stack td')) {
+  let i = 0, p = c; while ((p = p.previousElementSibling)) i++;
+  c.dataset.l = c.closest('table').tHead.rows[0].cells[i]?.textContent || '';
+}
+
+/* every tick name used on the page, in order */
+const tickNames = [...new Set(PAGE.sections.flatMap(s => s.ticks))];
+
+const sync = () => {
+  const totals = Object.fromEntries(tickNames.map(t => [t, [0, 0]]));
+  for (const s of PAGE.sections) {
+    let on = 0, all = 0;
+    for (const g of s.groups) for (const [id] of g.rows) {
+      let rowAll = true;
+      for (const t of s.ticks) {
+        const k = `${id}|${t}`, v = !!st[k];
+        document.querySelector(`[data-k="${CSS.escape(k)}"]`).checked = v;
+        all++; totals[t][1]++;
+        if (v) { on++; totals[t][0]++; } else rowAll = false;
+      }
+      document.querySelector(`[data-row="${CSS.escape(id)}"]`).classList.toggle('done', rowAll);
+    }
+    document.querySelector(`[data-bar="${s.id}"]`).style.width = (all ? on / all * 100 : 0) + '%';
+    document.querySelector(`[data-text="${s.id}"]`).textContent = `${on} of ${all} ticks`;
+    document.querySelector(`[data-navc="${s.id}"]`).textContent = `${Math.round(all ? on / all * 100 : 0)}%`;
+  }
+  document.getElementById('totals').innerHTML = tickNames.map(t =>
+    `<div><b>${totals[t][0]} / ${totals[t][1]}</b><span>${esc(t)}</span></div>`).join('');
+};
+
+document.getElementById('sections').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  st[k] = e.target.checked; save(); sync();
+});
+document.getElementById('hideDone').addEventListener('change', e => document.body.classList.toggle('hide-done', e.target.checked));
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!confirm('Clear every tick on this page in this browser?')) return;
+  st = {}; save(); sync();
+});
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const lines = [`${PAGE.title}: progress on ${new Date().toISOString().slice(0, 10)}`];
+  for (const s of PAGE.sections) {
+    const rows = s.groups.flatMap(g => g.rows);
+    const full = rows.filter(([id]) => s.ticks.every(t => st[`${id}|${t}`])).length;
+    lines.push('', `${s.title}: ${full} of ${rows.length} finished`);
+    for (const [id, first] of rows) {
+      const marks = s.ticks.map(t => `${t} ${st[`${id}|${t}`] ? 'yes' : 'no'}`).join(', ');
+      lines.push(`- ${id} ${plain(first)} (${marks})`);
+    }
+  }
+  const text = lines.join('\n');
+  const out = document.getElementById('copyOut');
+  out.value = text; out.hidden = false;
+  try { await navigator.clipboard.writeText(text); document.getElementById('copyBtn').textContent = 'Copied: paste it in the chat'; }
+  catch (e) { out.select(); document.getElementById('copyBtn').textContent = 'Select the text below and copy it'; }
+});
+sync();
+}
+</script>
+</body>
+</html>

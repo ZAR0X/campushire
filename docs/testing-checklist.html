@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusHire Selenium-TestNG checklist</title>
+<meta name="claude:search" content="A checklist that maps every topic of the HCL Selenium-TestNG syllabus module to a concrete automated test on the CampusHire placement portal: locators, waits, alerts, frames, windows, Actions, JavaScriptExecutor, web tables, TestNG annotations, assertions, DataProvider, parallel runs, reports, Page Object Model, Maven, Log4j, listeners, cross-browser and AI-assisted testing. Each item has checkboxes for written, passing and can explain.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--muted:light-dark(#5d6170,#a3a7b8);--line:light-dark(#e3e5ea,#262838);--soft:light-dark(#f4f5f8,#161827);--acc:light-dark(#1d2bd8,#8f9bff);--acc-soft:light-dark(#eceefd,#1b1f45);--ok:light-dark(#1a7f45,#5fd394);--warn:light-dark(#a35400,#f5b45c);--card:light-dark(#ffffff,#121423)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}
+p{margin:0 0 12px;max-width:76ch}
+a{color:var(--acc)}
+code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.alt code{background:var(--card)}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+.alt{background:var(--soft)}
+.lede{font-size:18px;color:var(--muted);max-width:68ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover{border-color:var(--acc);color:var(--acc)}
+nav.scroll a small{color:var(--muted);font-weight:600;margin-left:4px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.steps{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+.steps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px}
+.tree{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0}
+.tree b{color:var(--acc)}
+.tree i{color:var(--muted);font-style:normal}
+.cap{font-size:14px;color:var(--muted);margin-top:8px}
+.totals{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.totals div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);min-width:150px}
+.totals b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.totals span{font-size:13px;color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.tools label{display:flex;gap:8px;align-items:center;font-size:14px}
+button{font:inherit;font-size:14px;padding:10px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+.who{font-family:Spectral,Georgia,serif;font-size:22px;margin:28px 0 4px}
+.gnote{font-size:14px;color:var(--muted);margin:0 0 6px}
+.prog{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.bar{flex:1 1 220px;height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.prog span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+th.tk,td.tk{width:62px;text-align:center;padding-inline:4px}
+.scroll{overflow-x:auto}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);cursor:pointer;margin:0}
+label.ck{display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+tr.done td:not(.tk){color:var(--muted)}
+tr.done td:not(.tk) code{opacity:.75}
+body.hide-done tr.done{display:none}
+td .id{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.note{border-left:4px solid var(--warn);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;max-width:96ch}
+.err{color:var(--warn);font-weight:600}
+textarea{width:100%;min-height:220px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px;margin-top:10px}
+footer{font-size:14px;color:var(--muted)}
+@media(max-width:700px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td.tk{width:auto;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-size:12px;color:var(--muted);font-weight:600}.stack td:empty{display:none}label.ck{margin:0;width:auto;height:auto;place-items:start}}
+</style>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections" id="nav"><a href="#start">How to use this</a></nav>
+
+<section class="band" id="start">
+  <div class="wrap hero">
+    <div>
+      <h1>CampusHire Selenium-TestNG checklist</h1>
+      <p class="lede" style="margin-top:14px">Every topic of the HCL Selenium-TestNG module, tied to a real test on CampusHire, plus the business flows that prove the app works. Three ticks per row: the test is <b>written</b>, it is <b>passing</b>, and its owner <b>can explain</b> it.</p>
+      <ol class="steps">
+        <li><b>1</b><span>Start the frontend (<code>npm run dev</code> in <code>frontend/</code>) and open <code>/reset</code> before each run.</span></li>
+        <li><b>2</b><span>Pick a row, write the test in <code>ui-tests/</code>, run <code>mvn test</code>, tick it. Locators are in <code>LOCATORS.md</code>.</span></li>
+        <li><b>3</b><span>Ticks stay in this browser only. Paste “Copy progress” in the team chat, or tick on one shared laptop.</span></li>
+      </ol>
+
+      <div class="totals" id="totals"></div>
+      <div class="tools">
+        <label><input type="checkbox" id="hideDone"> Hide finished rows</label>
+        <button type="button" id="copyBtn">Copy progress for the team chat</button>
+        <button type="button" id="clearBtn">Clear my ticks</button>
+      </div>
+      <textarea id="copyOut" hidden readonly aria-label="Progress as text"></textarea>
+    </div>
+    <div>
+      <pre class="tree" aria-label="Folder layout of the ui-tests project"><b>ui-tests/</b>
+├─ pom.xml                Selenium, TestNG, Log4j, Surefire
+├─ testng.xml             suites, groups, parameters, parallel
+└─ <b>src/test/</b>
+   ├─ <b>resources/</b>     config.properties, log4j2.xml
+   └─ <b>java/com/campushire/uitests/</b>
+      ├─ <b>base/</b>       BaseTest, DriverFactory
+      ├─ <b>pages/</b>      LoginPage, DrivesPage, DriveDetailPage,
+      │              ApplicationsPage, ProfilePage, …
+      │  └─ <b>admin/</b>   AdminDrivesPage, LiveControlPage, …
+      ├─ <b>tests/</b>
+      │  ├─ <b>auth/</b>    login, register, navigation, access
+      │  ├─ <b>student/</b> drives, apply, offers, profile
+      │  ├─ <b>admin/</b>   drives, applications, students
+      │  └─ <b>live/</b>    plan, control room, two-tab, board
+      └─ <b>utils/</b>      WaitUtils, ScreenshotUtil, ConfigReader,
+                     TestListener, SuiteListener, RetryAnalyzer
+<i>docs/  testing-notes.md, ai-testing.md, selenium-exercises.md</i></pre>
+      <p class="cap">The folders under <code>base/</code>, <code>pages/</code>, <code>tests/</code> and <code>utils/</code> already exist in <code>ui-tests/</code>. Each row below names the class its test belongs in.</p>
+
+    </div>
+  </div>
+</section>
+
+<div id="sections"></div>
+
+<footer class="band alt"><div class="wrap"><p>Sources: the HCL training syllabus, Module 5: Selenium-TestNG; <code>LOCATORS.md</code> (every element id and which page shows which topic); <code>docs/API.md</code> for the business rules the flows check. Ticks are saved in this browser only.</p></div></footer>
+
+<script>
+{
+const PAGE = {
+  key: "ch-testing-checklist",
+  title: "CampusHire Selenium-TestNG checklist",
+  sections: [
+  {
+    id: "basics", title: "Selenium basics", nav: "Basics",
+    intro: "Every topic of the HCL module is tied to one real test on CampusHire. **Written** means the test exists, **Passing** means `mvn test` is green, and **Can explain** means the owner can explain it in the viva without notes. Before each test, open `/reset` (or call it in `@BeforeMethod`).",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T01", "**Selenium introduction**: what Selenium is, its components, Selenium vs other tools", "Write half a page: WebDriver, IDE and Grid; how Selenium drives a real browser; why we chose it over Cypress, Playwright and UFT (Java team, TestNG, all browsers).", "-", "`docs/testing-notes.md`"],
+      ["T02", "**Selenium setup**: Maven dependency, browser drivers, IDE configuration", "`selenium-java` and `testng` are already in `ui-tests/pom.xml`. Selenium Manager downloads the driver itself (Selenium 4.6+). Install the TestNG plugin in Eclipse and run one empty test.", "-", "`pom.xml`, `BaseTest`"],
+      ["T03", "**WebDriver basics**: launch browser", "Start Chrome, maximize the window, open the login page, `quit()` at the end. Know `close()` vs `quit()`.", "`/login`", "`base/BaseTest`"],
+      ["T04", "**WebDriver basics**: navigation commands", "`get`, `navigate().to()`, `back()`, `forward()`, `refresh()`: login → “Create an account” → back → forward → refresh, checking the URL each time.", "`/login`, `register-link`", "`tests/auth/NavigationTest`"],
+      ["T05", "**WebDriver basics**: browser commands", "`getTitle()`, `getCurrentUrl()`, `getPageSource()`, `getWindowHandle()`, window size and position.", "`/login`", "`tests/auth/NavigationTest`"],
+    ]}],
+  },
+  {
+    id: "locators", title: "Locators, XPath and CSS", nav: "Locators",
+    intro: "Find the same few elements eight different ways, and know which way to prefer (ID first, then CSS, XPath when you need text or axes).",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T06", "**ID**", "Fill and submit the login form.", "`By.id(\"login-email\")`, `login-password`, `login-btn`", "`tests/auth/LoginTest`"],
+      ["T07", "**Name**", "Fill the register form by name.", "`/register`: `By.name(\"email\")`, `phone`, `roll`", "`tests/auth/RegisterTest`"],
+      ["T08", "**ClassName**", "Count the sidebar links for a student and for the officer, and print their texts.", "`By.className(\"nav__link\")`", "`tests/student/NavTest`"],
+      ["T09", "**TagName**", "Count table rows on the drives list; list every link on the page.", "`By.tagName(\"tr\")`, `By.tagName(\"a\")`", "`tests/student/DrivesTest`"],
+      ["T10", "**LinkText and PartialLinkText**", "Open register from the login page both ways.", "`By.linkText(\"Create an account\")`, `By.partialLinkText(\"Create\")`", "`tests/auth/NavigationTest`"],
+      ["T11", "**Absolute vs relative XPath**", "Find the login heading with an absolute path and a relative one; change the page and show why the absolute one breaks.", "`//h1[@id='login-heading']`", "`tests/auth/LocatorDemoTest`"],
+      ["T12", "**XPath axes**", "From a company name cell, reach its package cell (`following-sibling`), its row (`ancestor::tr`) and the row before it (`preceding-sibling`).", "`/drives`, `/admin/drives`", "`tests/admin/AdminDrivesTest`"],
+      ["T13", "**Dynamic XPath**", "`contains()`, `starts-with()`, `text()`; a row by a data attribute; the toast whose id changes every time.", "`//tr[@data-roll='22ECE014']`, `//li[@data-company='Infosys']`, `[id^='toast-']`", "`tests/admin/AdminApplicationsTest`"],
+      ["T14", "**CSS selectors**", "`#id`, `.class`, `[attr=value]`, `^=`, `$=`, `*=`, child `>` and `:nth-child()`.", "`table#admin-drives-table tbody tr:nth-child(2)`", "`tests/admin/AdminDrivesTest`"],
+    ]}],
+  },
+  {
+    id: "elements", title: "WebElement actions and form elements", nav: "Elements",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T15", "**click(), sendKeys(), clear()**", "Type a wrong email, `clear()` it, type the right one, click log in.", "`login-email`, `login-btn`", "`tests/auth/LoginTest`"],
+      ["T16", "**getText(), getAttribute()**", "Read the error text; read `value` of a field; read `type` of the password field before and after “Show password” (`password` → `text`).", "`login-error`, `login-password`, `show-password`", "`tests/auth/LoginTest`"],
+      ["T17", "**Buttons**: `isEnabled()`, `isDisplayed()`", "The Apply button stays disabled until the job description box is ticked.", "`/drives/1`: `apply-btn`", "`tests/student/ApplyTest`"],
+      ["T18", "**Text boxes and validation**", "Submit the register form empty; check every field's error message.", "`/register`", "`tests/auth/RegisterTest`"],
+      ["T19", "**Checkboxes**: `isSelected()`", "Tick Remember me and Show password; tick the terms box; tick several rows in the officer's applications table.", "`remember-me`, `show-password`, register terms, admin rows", "`tests/auth/LoginTest`, `tests/admin/AdminApplicationsTest`"],
+      ["T20", "**Radio buttons**", "Gender on register; job type filter on drives; placed / unplaced filter on students.", "`gender-male`, `type-full-time`, `placement-placed`", "`tests/student/DrivesTest`, `tests/admin/AdminStudentsTest`"],
+      ["T21", "**Single-select dropdown**: `Select` class", "`selectByVisibleText`, `selectByValue`, `selectByIndex`, `getFirstSelectedOption`, `getOptions` on the sort dropdown and the branch dropdown.", "`/drives`: `sort-by`; `/register` branch", "`tests/student/DrivesTest`"],
+      ["T22", "**Multi-select dropdown**", "`isMultiple()`, select two locations, `getAllSelectedOptions()`, `deselectAll()`; preferred roles on the profile.", "`filter-locations`, `profile-roles`, `drive-branches`", "`tests/student/ProfileTest`"],
+      ["T23", "**File upload**", "`sendKeys` a file path into the resume field; a non-PDF file shows an error.", "`reg-resume`, `profile-resume`", "`tests/student/ProfileTest`"],
+    ]}],
+  },
+  {
+    id: "waits", title: "Waits", nav: "Waits",
+    intro: "The mock API waits 700 ms on purpose and statuses change on their own, so tests without proper waits fail. Never use `Thread.sleep`.",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T24", "**Implicit wait**", "Set it once in `BaseTest`; show the drives list loading. Explain why it should not be mixed with explicit waits.", "`/drives`", "`base/BaseTest`"],
+      ["T25", "**Explicit wait**", "`WebDriverWait` with `visibilityOfElementLocated` (login error), `elementToBeClickable` (Apply), `urlContains(\"/home\")`, `textToBePresentInElementLocated` (live card).", "`login-error`, `apply-btn`, `live-headline`", "`utils/WaitUtils`"],
+      ["T26", "**Fluent wait**", "Poll every 500 ms for up to 10 s, ignoring `NoSuchElementException`, until a new application changes from Applied to Under review (about 4 s).", "`/applications`", "`tests/student/ApplicationsTest`"],
+    ]}],
+  },
+  {
+    id: "popups", title: "Alerts, frames and windows", nav: "Alerts, frames, windows",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T27", "**Simple alert**", "After applying, read the success alert with `switchTo().alert().getText()` and `accept()` it.", "`/drives/1`", "`tests/student/ApplyTest`"],
+      ["T28", "**Confirm alert**", "Withdraw: `dismiss()` the confirm and check nothing changed; repeat and `accept()`. Same for deleting a drive.", "`withdraw-btn-<id>`, admin delete", "`tests/student/WithdrawTest`"],
+      ["T29", "**Prompt alert**", "After the withdraw confirm, type the reason into the prompt with `sendKeys` and accept.", "`/applications`", "`tests/student/WithdrawTest`"],
+      ["T30", "**Frames**", "The job description is an `<iframe>`: switch by name or id, by `WebElement` and by index; tick the box inside; `defaultContent()` back.", "`jd-frame`", "`tests/student/ApplyTest`"],
+      ["T31", "**Window handles**", "Clicking the company name opens a new tab: `getWindowHandles()`, switch, check the URL `/company/1`, close it, switch back.", "`/drives/1` → `/company/1`", "`tests/student/CompanyTabTest`"],
+      ["T32", "**Two windows, two users** (Drive Day Live)", "`switchTo().newWindow(WindowType.TAB)`: officer calls the next candidate in one tab; the student's card says “Go to Room…” in the other within seconds.", "`call-next-1-room-204`, `live-headline`", "`tests/live/LiveTwoTabTest`"],
+    ]}],
+  },
+  {
+    id: "actions", title: "Actions, JavaScriptExecutor and web tables", nav: "Actions, JS, tables",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T33", "**Mouse hover**: `moveToElement`", "Hover a package to show its CTC tooltip.", "`pkg-<id>` → `pkg-tooltip-<id>`", "`tests/student/DrivesTest`"],
+      ["T34", "**Right-click and double-click**", "`contextClick` a row to open its menu; `doubleClick` a CGPA cell to edit it.", "`admin-row-<appId>`, `cgpa-<appId>`", "`tests/admin/AdminApplicationsTest`"],
+      ["T35", "**Keyboard events**", "Press `Keys.ENTER` to log in; `keyDown(CONTROL)` + `a` + `keyUp` to select all and replace; arrow keys on the ranking list.", "`login-password`, `pref-<driveId>`", "`tests/student/PreferencesTest`"],
+      ["T36", "**Drag and drop**", "Reorder the preference list with `dragAndDrop`, then with `clickAndHold` → `moveToElement` → `release`; save and accept the alert.", "`preference-list`, `pref-<driveId>`", "`tests/student/PreferencesTest`"],
+      ["T37", "**JavaScriptExecutor: scroll**", "`window.scrollTo(0, document.body.scrollHeight)`, then click Back to top; `scrollIntoView` on a far row.", "`back-to-top`", "`tests/student/NavTest`"],
+      ["T38", "**JavaScriptExecutor: click**", "Click with `arguments[0].click()`; explain why it is a last resort (it skips what a real user could not do).", "any button", "`utils/JsUtils`"],
+      ["T39", "**Hidden elements**", "The eligibility details are closed: `getText()` returns empty, JavaScript `textContent` reads them. Then open them normally and compare.", "`eligibility-details`, `eligibility-details-toggle`", "`tests/student/EligibilityTest`"],
+      ["T40", "**Static web table**", "Read the headers, count rows and columns, read one cell by row and column on the officer's drives table.", "`admin-drives-table`", "`tests/admin/AdminDrivesTest`"],
+      ["T41", "**Dynamic web table**", "Find a row by roll number in the officer's applications, change its status, check the cell. On the drives list, click a column header twice and check the order is ascending, then descending.", "`/admin/applications`; `/drives`: `sort-package`", "`tests/admin/AdminApplicationsTest`"],
+    ]}],
+  },
+  {
+    id: "testng", title: "TestNG", nav: "TestNG",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T42", "**TestNG introduction**: what, advantages, architecture", "Notes: suite → test → class → method in `testng.xml`; why TestNG over JUnit for UI tests (groups, dependencies, data providers, parallel, reports).", "-", "`docs/testing-notes.md`"],
+      ["T43", "**Annotations**", "`@BeforeClass` and `@AfterClass` start and stop the browser; `@BeforeMethod` resets data and logs in; `@AfterMethod` logs out. Print the order they run in.", "`/reset`", "`base/BaseTest`"],
+      ["T44", "**Hard assertions**", "`Assert.assertEquals` on the page title and URL; `assertTrue` on an element being shown; always pass a message.", "`/home`", "`tests/auth/LoginTest`"],
+      ["T45", "**Soft assertions**", "`SoftAssert` checks all six profile facts, then `assertAll()`; show that it reports every failure, not just the first.", "`/profile`: `profile-cgpa` and the rest", "`tests/student/ProfileTest`"],
+      ["T46", "**Assertion best practices**", "One behaviour per test; assert on what the user sees; clear messages; no assertions inside page classes.", "-", "`docs/testing-notes.md`"],
+      ["T47", "**priority and invocationCount**", "Order three login tests with `priority`; run the invalid login 3 times with `invocationCount`.", "`/login`", "`tests/auth/LoginTest`"],
+      ["T48", "**dependsOnMethods**", "The officer selects Sara's application, then the student test that accepts the offer depends on it.", "`/admin/applications` → `/applications`", "`tests/student/OfferFlowTest`"],
+      ["T49", "**groups**", "Tag tests `smoke`, `regression`, `live`; run only `smoke` from `testng.xml` and from Maven.", "-", "`testng.xml`"],
+      ["T50", "**DataProvider**", "Invalid logins (empty, wrong password, unknown email); register field rules; drive form CGPA and package limits.", "`/login`, `/register`, `/admin/drives/new`", "`tests/auth/LoginDataTest`"],
+      ["T51", "**Parameterization with XML**", "`<parameter name=\"browser\">` and `baseUrl` in `testng.xml`, read with `@Parameters`.", "-", "`testng.xml`, `base/BaseTest`"],
+      ["T52", "**Parallel execution**", "`parallel=\"methods\"`, then `classes`, then `tests` with `thread-count`; `ThreadLocal<WebDriver>` so threads never share a browser.", "-", "`base/DriverFactory`"],
+      ["T53", "**Default reports**", "Open `test-output/index.html` and `emailable-report.html`; add `Reporter.log` lines.", "-", "`test-output/`"],
+      ["T54", "**Custom reports**", "A listener-based report (Extent Reports or `IReporter`) with the test name, time, status and screenshot of each failure.", "-", "`utils/ReportListener`"],
+    ]}],
+  },
+  {
+    id: "framework", title: "Framework: POM, Maven, logging, listeners, browsers", nav: "Framework",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T55", "**Hybrid framework design**", "POM + data-driven + modular utilities in one project: `base/`, `pages/`, `tests/`, `utils/`, `config.properties`. Draw it for the viva.", "-", "`ui-tests/`"],
+      ["T56", "**Modular design and best practices**", "`ConfigReader`, `DriverFactory`, `WaitUtils`, `ScreenshotUtil`, `LoginHelper.loginAs(role)`; no repeated code across tests.", "-", "`utils/`"],
+      ["T57", "**Page classes**", "One class per page: `LoginPage`, `DrivesPage`, `DriveDetailPage`, `ApplicationsPage`, `ProfilePage`, admin pages, `LiveControlPage`, `BoardPage`.", "`LOCATORS.md`", "`pages/`, `pages/admin/`"],
+      ["T58", "**PageFactory**", "`@FindBy(id = \"login-email\")` and `PageFactory.initElements`; compare with plain `By` fields.", "`/login`", "`pages/LoginPage`"],
+      ["T59", "**Object repository**", "`LOCATORS.md` is the contract; locators live only in page classes (or a properties file), never in tests.", "`LOCATORS.md`", "`pages/`"],
+      ["T60", "**POM best practices**", "Page methods return the next page object; no assertions in pages; one place to change when an id changes.", "-", "`pages/`"],
+      ["T61", "**Maven lifecycle and running tests**", "`mvn clean test` runs `testng.xml` through Surefire; `mvn test -Dgroups=smoke`; `mvn test -Dbrowser=firefox`. Know validate → compile → test → package → install.", "-", "`pom.xml`"],
+      ["T62", "**Maven dependencies and plugins**", "Explain each dependency and its `test` scope; the Surefire `suiteXmlFiles` setting; the compiler version.", "-", "`pom.xml`"],
+      ["T63", "**Log4j basics**", "Add Log4j 2, a `log4j2.xml` with a console and a file appender; one logger per class; log each step.", "-", "`src/test/resources/log4j2.xml`"],
+      ["T64", "**Logging levels and configuration**", "TRACE, DEBUG, INFO, WARN, ERROR, FATAL; switch the level in the config and show the output change.", "-", "`log4j2.xml`"],
+      ["T65", "**Screenshots**", "`TakesScreenshot.getScreenshotAs(OutputType.FILE)` saved as `screenshots/<test>_<time>.png`.", "-", "`utils/ScreenshotUtil`"],
+      ["T66", "**Failure handling and exceptions**", "Handle `NoSuchElementException`, `TimeoutException`, `ElementClickInterceptedException` and `StaleElementReferenceException` (live screens re-render, so re-find the element); `IRetryAnalyzer` retries a flaky test once.", "`/admin/live/13`", "`utils/RetryAnalyzer`"],
+      ["T67", "**ITestListener**", "`onTestStart` logs; `onTestFailure` takes a screenshot and logs the error; register it in `testng.xml`.", "-", "`utils/TestListener`"],
+      ["T68", "**ISuiteListener**", "`onStart` prints the browser and base URL and resets the data; `onFinish` prints a pass and fail summary.", "-", "`utils/SuiteListener`"],
+      ["T69", "**Cross-browser testing**", "Run the smoke group on Chrome, Firefox and Edge: three `<test>` blocks in `testng.xml` with a `browser` parameter; headless option.", "-", "`base/DriverFactory`, `testng.xml`"],
+    ]}],
+  },
+  {
+    id: "ai", title: "AI integration", nav: "AI",
+    intro: "Keep every prompt and its answer in `docs/ai-testing.md`, with what you had to fix. That record is your evidence in the assessment.",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Syllabus topic", "Do this on CampusHire", "Page and locators", "Class"],
+    groups: [{ rows: [
+      ["T70", "**Self-healing element identification**", "A `findWithFallback` helper tries the id, then CSS, then XPath, and logs which one worked. Rename an id on a branch: the test still passes and the log says it healed.", "`login-btn`", "`utils/SmartLocator`"],
+      ["T71", "**Smart test maintenance**", "When `LOCATORS.md` changes, ask Copilot which page classes need updating; review its answer against the diff.", "`LOCATORS.md`", "`docs/ai-testing.md`"],
+      ["T72", "**AI-assisted test case generation**", "Give Copilot the apply rules from `docs/API.md`; it writes test cases; check them against the 7 apply checks and keep the ones that are right.", "apply rules", "`docs/ai-testing.md`"],
+      ["T73", "**Intelligent waits and stability**", "A wait that watches the page's loader disappear instead of a fixed time; rerun each test 3 times to find flaky ones.", "`.loader`", "`utils/WaitUtils`"],
+      ["T74", "**Smart reporting and failure analysis**", "The listener labels each failure: locator, timing, assertion or app bug; ask AI to summarise the failure log.", "-", "`utils/TestListener`"],
+      ["T75", "**AI-driven test optimization**", "Group tests by page; from the files changed in a commit, run only the affected groups; remove duplicate tests AI points out.", "-", "`testng.xml`"],
+    ]}],
+  },
+  {
+    id: "flows", title: "Business flows covered end to end", nav: "Flows",
+    intro: "The topics above prove you know Selenium. These prove CampusHire works. Each flow is one test class; together they cover every feature, and Drive Day Live gets the most.",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Flow", "What the test proves", "Pages", "Class"],
+    groups: [{ rows: [
+      ["B01", "Register", "A valid student registers; duplicate email and roll number are refused.", "`/register`", "`tests/auth/RegisterTest`"],
+      ["B02", "Log in, remember me, log out", "Each role lands on its home page; wrong password shows the error; log out returns to login.", "`/login`", "`tests/auth/LoginTest`"],
+      ["B03", "Browse, filter and sort drives", "Search, branch, type, locations, eligible only and sorting give the right rows.", "`/drives`", "`tests/student/DrivesTest`"],
+      ["B04", "Eligibility", "Diya sees the failed CGPA rule on Zoho; Kabir is blocked by backlogs; Meera by the dream offer rule.", "`/drives/<id>`", "`tests/student/EligibilityTest`"],
+      ["B05", "Apply", "A successful apply; the slot clash is refused; applying twice is refused.", "`/drives/1`", "`tests/student/ApplyTest`"],
+      ["B06", "Withdraw", "Withdraw with a reason; applying again afterwards is refused.", "`/applications`", "`tests/student/WithdrawTest`"],
+      ["B07", "Accept and decline an offer", "Sara accepts: other offers declined, lower applications withdrawn. Decline is final.", "`/applications`", "`tests/student/OfferFlowTest`"],
+      ["B08", "Profile and password", "Edit phone and roles; reject a non-PDF resume; change the password and log in with it.", "`/profile`", "`tests/student/ProfileTest`"],
+      ["B09", "Officer: drives", "Create, edit, close and reopen a drive; the duplicate is refused; deleting a drive with applications is refused.", "`/admin/drives`", "`tests/admin/AdminDrivesTest`"],
+      ["B10", "Officer: applications", "Shortlist, reject and select several applications at once; a final status cannot change.", "`/admin/applications`", "`tests/admin/AdminApplicationsTest`"],
+      ["B11", "Officer: students", "Filter placed and unplaced; correct a CGPA and see eligibility change.", "`/admin/students`", "`tests/admin/AdminStudentsTest`"],
+      ["B12", "Drive day: plan and start", "Plan rounds and rooms with validation errors; start gives every shortlisted student a token.", "`/admin/live/<id>`", "`tests/live/PlanDayTest`"],
+      ["B13", "Drive day: run the day", "Call next, room busy, cleared and out, undo, announcement, end refused while a room is busy, end.", "`/admin/live/13`", "`tests/live/ControlRoomTest`"],
+      ["B14", "Drive day: student and hall screen", "The student card and `/board/13` update after each officer action; the board shows no roll numbers.", "`/live`, `/board/13`", "`tests/live/LiveTwoTabTest`"],
+      ["B15", "Access control", "A student opening `/admin` is sent away; logged-out users opening `/home` go to login; `/board/13` works logged out.", "any", "`tests/auth/AccessTest`"],
+    ]}],
+  },
+  {
+    id: "assessment", title: "Assessment 3 practice", nav: "Assessment",
+    ticks: ["Written", "Passing", "Can explain"],
+    cols: ["Item", "Do this", "Where", "File"],
+    groups: [{ rows: [
+      ["X01", "15 practice exercises", "One exercise per main topic group above, each with its task, the expected result and a model answer, on CampusHire pages.", "-", "`docs/selenium-exercises.md`"],
+      ["X02", "Timed run", "Every teammate solves 5 exercises in 45 minutes without looking at the answers.", "-", "-"],
+      ["X03", "Viva questions", "20 short questions with answers: close vs quit, implicit vs explicit wait, hard vs soft assert, `findElement` vs `findElements`, why POM, what a listener is.", "-", "`docs/testing-notes.md`"],
+    ]}],
+  },
+  ],
+}
+;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const plain = s => String(s).replace(/`|\*\*/g, '');
+
+let st = {};
+try { st = JSON.parse(localStorage.getItem(PAGE.key) || '{}') || {}; } catch (e) { st = {}; }
+const save = () => { try { localStorage.setItem(PAGE.key, JSON.stringify(st)); } catch (e) {} };
+
+/* build the sections */
+let html = '', nav = '';
+PAGE.sections.forEach((s, i) => {
+  nav += `<a href="#${s.id}">${esc(s.nav || s.title)} <small data-navc="${s.id}"></small></a>`;
+  html += `<section class="band ${i % 2 === 0 ? 'alt' : ''}" id="${s.id}"><div class="wrap">`;
+  html += `<h2>${esc(s.title)}</h2>`;
+  if (s.intro) html += `<p>${md(s.intro)}</p>`;
+  for (const n of s.notes || []) html += `<div class="note">${md(n)}</div>`;
+  html += `<div class="prog"><div class="bar" aria-hidden="true"><i data-bar="${s.id}"></i></div><span data-text="${s.id}"></span></div>`;
+  for (const g of s.groups) {
+    if (g.name) html += `<p class="who">${esc(g.name)}</p>`;
+    if (g.note) html += `<p class="gnote">${md(g.note)}</p>`;
+    html += `<div class="scroll"><table class="stack"><thead><tr>`;
+    html += s.ticks.map(t => `<th class="tk">${esc(t)}</th>`).join('') + s.cols.map(c => `<th>${esc(c)}</th>`).join('');
+    html += `</tr></thead><tbody>`;
+    for (const [id, ...cells] of g.rows) {
+      html += `<tr data-row="${id}">`;
+      html += s.ticks.map(t => `<td class="tk"><label class="ck"><input type="checkbox" data-k="${id}|${esc(t)}" aria-label="${esc(t)}: ${esc(plain(cells[0]))}"></label></td>`).join('');
+      html += cells.map((c, j) => `<td>${j === 0 ? `<span class="id">${id}</span>` : ''}${md(c)}</td>`).join('');
+      html += `</tr>`;
+    }
+    html += `</tbody></table></div>`;
+  }
+  html += `</div></section>`;
+});
+document.getElementById('sections').innerHTML = html;
+document.getElementById('nav').insertAdjacentHTML('beforeend', nav);
+
+/* mobile labels for stacked tables */
+for (const c of document.querySelectorAll('.stack td')) {
+  let i = 0, p = c; while ((p = p.previousElementSibling)) i++;
+  c.dataset.l = c.closest('table').tHead.rows[0].cells[i]?.textContent || '';
+}
+
+/* every tick name used on the page, in order */
+const tickNames = [...new Set(PAGE.sections.flatMap(s => s.ticks))];
+
+const sync = () => {
+  const totals = Object.fromEntries(tickNames.map(t => [t, [0, 0]]));
+  for (const s of PAGE.sections) {
+    let on = 0, all = 0;
+    for (const g of s.groups) for (const [id] of g.rows) {
+      let rowAll = true;
+      for (const t of s.ticks) {
+        const k = `${id}|${t}`, v = !!st[k];
+        document.querySelector(`[data-k="${CSS.escape(k)}"]`).checked = v;
+        all++; totals[t][1]++;
+        if (v) { on++; totals[t][0]++; } else rowAll = false;
+      }
+      document.querySelector(`[data-row="${CSS.escape(id)}"]`).classList.toggle('done', rowAll);
+    }
+    document.querySelector(`[data-bar="${s.id}"]`).style.width = (all ? on / all * 100 : 0) + '%';
+    document.querySelector(`[data-text="${s.id}"]`).textContent = `${on} of ${all} ticks`;
+    document.querySelector(`[data-navc="${s.id}"]`).textContent = `${Math.round(all ? on / all * 100 : 0)}%`;
+  }
+  document.getElementById('totals').innerHTML = tickNames.map(t =>
+    `<div><b>${totals[t][0]} / ${totals[t][1]}</b><span>${esc(t)}</span></div>`).join('');
+};
+
+document.getElementById('sections').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  st[k] = e.target.checked; save(); sync();
+});
+document.getElementById('hideDone').addEventListener('change', e => document.body.classList.toggle('hide-done', e.target.checked));
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!confirm('Clear every tick on this page in this browser?')) return;
+  st = {}; save(); sync();
+});
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const lines = [`${PAGE.title}: progress on ${new Date().toISOString().slice(0, 10)}`];
+  for (const s of PAGE.sections) {
+    const rows = s.groups.flatMap(g => g.rows);
+    const full = rows.filter(([id]) => s.ticks.every(t => st[`${id}|${t}`])).length;
+    lines.push('', `${s.title}: ${full} of ${rows.length} finished`);
+    for (const [id, first] of rows) {
+      const marks = s.ticks.map(t => `${t} ${st[`${id}|${t}`] ? 'yes' : 'no'}`).join(', ');
+      lines.push(`- ${id} ${plain(first)} (${marks})`);
+    }
+  }
+  const text = lines.join('\n');
+  const out = document.getElementById('copyOut');
+  out.value = text; out.hidden = false;
+  try { await navigator.clipboard.writeText(text); document.getElementById('copyBtn').textContent = 'Copied: paste it in the chat'; }
+  catch (e) { out.select(); document.getElementById('copyBtn').textContent = 'Select the text below and copy it'; }
+});
+sync();
+}
+</script>
+</body>
+</html>
